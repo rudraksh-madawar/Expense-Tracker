@@ -1,0 +1,6 @@
+{
+  "name": "Ledger — Expense Tracker",
+  "description": "Personal cash flow, multi-account balances, split expenses, loans, and radial spending analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

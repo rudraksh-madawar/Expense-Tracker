@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Expense Tracker</title>
+
+<!-- PWA: makes "Add to Home Screen" open like a real standalone app -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1120">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Expense Tracker">
+<style>
+  :root{
+    --bg-1:#0b1120;
+    --bg-2:#1a2138;
+    --glass:rgba(255,255,255,0.06);
+    --glass-border:rgba(255,255,255,0.14);
+    --text-hi:#eef1f8;
+    --text-mid:#a8b0c4;
+    --text-dim:#5f6a85;
+    --in:#22d46b;
+    --out:#ff4d4d;
+    --transfer:#7c9cff;
+    --loan:#f5a623;
+    --font-display:'Space Grotesk',sans-serif;
+    --font-title:'Unbounded',sans-serif;
+    --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  .hidden{ display:none !important; }
+  html, body{ -webkit-tap-highlight-color:transparent; }
+  button, .chip, select, input, a{ -webkit-tap-highlight-color:transparent; }
+  button:focus, .chip:focus, select:focus, input:focus{ outline:none; }
+  button:focus-visible, .chip:focus-visible{ outline:2px solid rgba(124,156,255,0.6); outline-offset:2px; }
+  body{
+    font-family: var(--font-body), 'Inter', sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(124,156,255,0.14), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(34,212,107,0.09), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgba(255,77,77,0.08), transparent 50%),
+      linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    min-height:100vh;
+    color:var(--text-hi);
+    display:flex;
+    justify-content:center;
+    padding: 28px 14px 60px;
+  }
+  .app{ width:100%; max-width:480px; display:flex; flex-direction:column; gap:18px; }
+  .glass{
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border-radius:20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  header{ padding: 4px 6px 2px; }
+  header h1{
+    font-family:var(--font-title);
+    font-size:21px;
+    font-weight:700;
+    letter-spacing:1px;
+    background:linear-gradient(100deg, #9fb4ff 0%, #22d46b 45%, #ff4d4d 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    filter: drop-shadow(0 0 18px rgba(124,156,255,0.25));
+  }
+  header .sub{ font-size:11px; color:var(--text-dim); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:2px; margin-top:2px; }
+
+  .form-card{ padding:20px; display:flex; flex-direction:column; gap:14px; }
+
+  .toggle{ position:relative; display:flex; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); border-radius:14px; padding:4px; gap:4px; overflow:hidden; }
+  .toggle .blob{
+    position:absolute; top:4px; height:calc(100% - 8px);
+    border-radius:10px;
+    transition: left 0.35s cubic-bezier(.5,1.8,.4,1), width 0.35s cubic-bezier(.5,1.8,.4,1), background 0.35s ease, box-shadow 0.35s ease;
+    z-index:0;
+  }
+  .toggle .blob.c-out{ background:linear-gradient(135deg, rgba(255,77,77,0.28), rgba(255,77,77,0.12)); box-shadow: inset 0 0 0 1px rgba(255,77,77,0.45), 0 0 22px rgba(255,77,77,0.25); }
+  .toggle .blob.c-transfer{ background:linear-gradient(135deg, rgba(124,156,255,0.28), rgba(124,156,255,0.12)); box-shadow: inset 0 0 0 1px rgba(124,156,255,0.45), 0 0 22px rgba(124,156,255,0.25); }
+  .toggle .blob.c-in{ background:linear-gradient(135deg, rgba(34,212,107,0.28), rgba(34,212,107,0.12)); box-shadow: inset 0 0 0 1px rgba(34,212,107,0.45), 0 0 22px rgba(34,212,107,0.25); }
+  .toggle .blob.c-loan{ background:linear-gradient(135deg, rgba(245,166,35,0.28), rgba(245,166,35,0.12)); box-shadow: inset 0 0 0 1px rgba(245,166,35,0.45), 0 0 22px rgba(245,166,35,0.25); }
+  .toggle button{
+    position:relative; z-index:1; flex:1; padding:11px 0; border:none; background:transparent;
+    color:var(--text-mid); font-family:var(--font-display); font-weight:600; font-size:11.5px;
+    letter-spacing:0.4px; border-radius:10px; cursor:pointer; transition: color 0.3s ease; white-space:nowrap;
+  }
+  .toggle button.active[data-type="out"]{ color:var(--out); }
+  .toggle button.active[data-type="transfer"]{ color:var(--transfer); }
+  .toggle button.active[data-type="in"]{ color:var(--in); }
+  .toggle button.active[data-type="loan"]{ color:var(--loan); }
+
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:10.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1.2px; font-family:var(--font-mono); padding-left:2px; }
+  .field input{
+    width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border);
+    color:var(--text-hi); font-family:var(--font-body); font-size:15px; padding:13px 14px;
+    border-radius:12px; outline:none; transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .field input:focus{ border-color:var(--transfer); background:rgba(124,156,255,0.08); }
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:var(--text-mid);
+    font-family:var(--font-body); font-size:12.5px; font-weight:500; padding:7px 13px;
+    border-radius:999px; cursor:pointer; transition: all 0.2s ease; backdrop-filter: blur(8px);
+  }
+  .chip:hover{ border-color:rgba(255,255,255,0.28); }
+  .chip.active.out{ background:linear-gradient(135deg, rgba(255,77,77,0.25), rgba(255,77,77,0.10)); border-color:rgba(255,77,77,0.5); color:#ffb3b3; box-shadow:0 0 14px rgba(255,77,77,0.2); }
+  .chip.active.in{ background:linear-gradient(135deg, rgba(34,212,107,0.25), rgba(34,212,107,0.10)); border-color:rgba(34,212,107,0.5); color:#9df5bf; box-shadow:0 0 14px rgba(34,212,107,0.2); }
+  .chip.active.transfer{ background:linear-gradient(135deg, rgba(124,156,255,0.25), rgba(124,156,255,0.10)); border-color:rgba(124,156,255,0.5); color:#c7d4ff; box-shadow:0 0 14px rgba(124,156,255,0.2); }
+  .chip.active.loan{ background:linear-gradient(135deg, rgba(245,166,35,0.25), rgba(245,166,35,0.10)); border-color:rgba(245,166,35,0.5); color:#ffd699; box-shadow:0 0 14px rgba(245,166,35,0.2); }
+
+  select{
+    appearance:none; -webkit-appearance:none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%23a8b0c4' stroke-width='1.6' fill='none'/></svg>");
+    background-repeat:no-repeat; background-position: right 12px center; padding-right: 32px;
+  }
+  select option{ background:#1a2138; color:var(--text-hi); }
+
+  .split-label-row{ display:flex; align-items:center; justify-content:space-between; padding: 2px 2px 0; }
+  .split-label-row label{ font-size:10.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1.2px; font-family:var(--font-mono); }
+  .add-mode-btn{
+    background:rgba(124,156,255,0.12); border:1px solid rgba(124,156,255,0.3); color:var(--transfer);
+    font-family:var(--font-mono); font-size:11px; padding:5px 10px; border-radius:8px; cursor:pointer;
+    transition: background 0.2s ease; backdrop-filter: blur(8px);
+  }
+  .add-mode-btn:hover{ background:rgba(124,156,255,0.22); }
+
+  .mode-rows{ display:flex; flex-direction:column; gap:10px; }
+  .mode-row{
+    display:flex; flex-direction:column; gap:8px;
+    background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.12);
+    border-radius:14px; padding:8px;
+    backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 4px 14px rgba(0,0,0,0.18);
+    transition: border-color 0.2s ease;
+  }
+  .mode-row:focus-within{ border-color:rgba(124,156,255,0.45); }
+  .row-main{ display:flex; gap:8px; align-items:center; }
+  .mode-row select, .mode-row input{
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.10); color:var(--text-hi);
+    font-family:var(--font-body); font-size:14px; padding:11px 12px; border-radius:10px; outline:none;
+  }
+  .row-main select{ flex:1.3; }
+  .row-main input{ flex:1; min-width:0; font-family:var(--font-mono); font-size:15px; }
+  .mode-row select:focus, .mode-row input:focus{ border-color:var(--transfer); background:rgba(124,156,255,0.10); }
+  .row-del{
+    background:rgba(255,77,77,0.1); border:1px solid rgba(255,77,77,0.25); color:var(--out);
+    width:38px; height:38px; min-width:38px; border-radius:10px; font-size:16px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; transition: background 0.2s ease;
+  }
+  .row-del:hover{ background:rgba(255,77,77,0.2); }
+  .row-del:disabled{ opacity:0.25; cursor:not-allowed; }
+
+  .row-other{ display:flex; gap:8px; }
+  .row-other input{ flex:1.2; font-size:13px !important; }
+  .row-other select{ flex:1; font-size:13px !important; }
+
+  .calc-toggle-btn{
+    align-self:flex-start;
+    background:rgba(255,207,107,0.10); border:1px solid rgba(255,207,107,0.3); color:#ffcf6b;
+    font-family:var(--font-mono); font-size:10.5px; padding:4px 9px; border-radius:7px; cursor:pointer;
+  }
+  .row-cash-calc{ display:flex; gap:8px; align-items:center; }
+  .row-cash-calc input{ flex:1; font-size:13px !important; }
+  .row-cash-calc .calc-eq{ font-size:11px; color:var(--text-dim); font-family:var(--font-mono); white-space:nowrap; }
+
+  .split-total{ display:flex; justify-content:space-between; align-items:baseline; padding: 2px 4px; font-family:var(--font-mono); font-size:13px; color:var(--text-mid); }
+  .split-total .val{ font-size:17px; font-weight:600; }
+  .split-total .val.in{ color:var(--in); }
+  .split-total .val.out{ color:var(--out); }
+
+  .enter-btn{
+    margin-top:4px; border:none; border-radius:14px; padding:14px 0;
+    font-family:var(--font-display); font-weight:600; font-size:15px; letter-spacing:1px; cursor:pointer;
+    color:#0b1120; transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.3s ease;
+  }
+  .enter-btn.out{ background:linear-gradient(135deg, var(--out), #ff8a8a); box-shadow: 0 6px 20px rgba(255,77,77,0.35); }
+  .enter-btn.in{ background:linear-gradient(135deg, var(--in), #6fe6a0); box-shadow: 0 6px 20px rgba(34,212,107,0.35); }
+  .enter-btn.transfer{ background:linear-gradient(135deg, var(--transfer), #b2c2ff); box-shadow: 0 6px 20px rgba(124,156,255,0.35); }
+  .enter-btn.loan{ background:linear-gradient(135deg, var(--loan), #ffd699); box-shadow: 0 6px 20px rgba(245,166,35,0.35); }
+  .enter-btn:active{ transform: scale(0.98); }
+  .cancel-edit-btn{
+    background:none; border:none; color:var(--text-dim); font-family:var(--font-mono); font-size:11.5px;
+    padding:6px; cursor:pointer; text-align:center; width:100%; margin-top:-4px;
+  }
+  .cancel-edit-btn:hover{ color:var(--out); }
+
+  .backup-card{ padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .backup-note{ font-size:12px; color:var(--text-dim); line-height:1.45; }
+  .backup-actions{ display:flex; gap:8px; }
+  .backup-btn{
+    flex:1; padding:11px 8px; border-radius:12px; cursor:pointer; font-family:var(--font-display);
+    font-weight:600; font-size:12.5px; background:rgba(124,156,255,0.12); color:var(--transfer);
+    border:1px solid rgba(124,156,255,0.3); transition: background 0.2s ease;
+  }
+  .backup-btn:hover{ background:rgba(124,156,255,0.22); }
+  .backup-btn.danger{ background:rgba(255,77,77,0.12); color:var(--out); border-color:rgba(255,77,77,0.35); }
+  .backup-btn.danger:hover{ background:rgba(255,77,77,0.22); }
+  .backup-confirm{
+    display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px;
+    background:rgba(255,255,255,0.045); border:1px solid var(--glass-border);
+    font-size:12.5px; color:var(--text-mid); line-height:1.5;
+  }
+  .backup-confirm.hidden{ display:none; }
+  .backup-msg{ font-family:var(--font-mono); font-size:11.5px; color:var(--text-dim); min-height:14px; }
+  .backup-msg.ok{ color:var(--in); }
+  .backup-msg.err{ color:var(--out); }
+
+  .transfer-block, .loan-block{ display:none; flex-direction:column; gap:14px; }
+  .transfer-block.show, .loan-block.show{ display:flex; }
+  .swap-row{
+    display:flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.12);
+    border-radius:14px; padding:8px;
+    backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 4px 14px rgba(0,0,0,0.18);
+  }
+  .swap-row select{
+    flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.10); color:var(--text-hi);
+    font-family:var(--font-body); font-size:14px; padding:11px 12px; border-radius:10px; outline:none;
+  }
+  .swap-row select:focus{ border-color:var(--transfer); background:rgba(124,156,255,0.10); }
+  .swap-icon{
+    width:34px; height:34px; min-width:34px; border-radius:50%;
+    background:rgba(124,156,255,0.14); border:1px solid rgba(124,156,255,0.35);
+    display:flex; align-items:center; justify-content:center; color:var(--transfer); font-size:16px;
+  }
+  .in-out-block{ display:flex; flex-direction:column; gap:14px; }
+  .in-out-block.hide{ display:none; }
+
+  .loan-toggle{ display:flex; gap:8px; }
+  .loan-toggle button{
+    flex:1; padding:11px 0; border-radius:12px; cursor:pointer; font-family:var(--font-display);
+    font-weight:600; font-size:13px; letter-spacing:0.5px;
+    background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:var(--text-mid);
+    transition: all 0.2s ease;
+  }
+  .loan-toggle button.active[data-loan="borrow"]{ background:linear-gradient(135deg, rgba(34,212,107,0.22), rgba(34,212,107,0.08)); border-color:rgba(34,212,107,0.45); color:var(--in); }
+  .loan-toggle button.active[data-loan="lend"]{ background:linear-gradient(135deg, rgba(255,77,77,0.22), rgba(255,77,77,0.08)); border-color:rgba(255,77,77,0.45); color:var(--out); }
+
+  .paidby-row{ display:flex; gap:8px; margin-bottom:12px; }
+  .paidby-btn{
+    flex:1; padding:10px 0; border-radius:12px; cursor:pointer; font-family:var(--font-display);
+    font-weight:600; font-size:12.5px; letter-spacing:0.3px;
+    background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:var(--text-mid);
+    transition: all 0.2s ease;
+  }
+  .paidby-btn.active{
+    background:linear-gradient(135deg, rgba(245,166,35,0.22), rgba(245,166,35,0.08));
+    border-color:rgba(245,166,35,0.45); color:var(--loan);
+  }
+  .paidby-other-fields{ display:flex; flex-direction:column; gap:12px; margin-bottom:14px; }
+  .paidby-other-fields.hidden{ display:none; }
+
+  .section-title{
+    font-family:var(--font-display); font-size:13px; font-weight:600; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--text-mid); padding: 2px 6px;
+  }
+  .section-title-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding: 2px 6px; }
+  .section-title-row .section-title{ padding:0; }
+  .analysis-scope-tag{
+    font-family:var(--font-mono); font-size:10px; color:var(--text-dim); text-transform:uppercase;
+    letter-spacing:0.8px; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border);
+    padding:3px 8px; border-radius:999px;
+  }
+  .history-controls{ display:flex; align-items:center; gap:6px; }
+  .history-date-input{
+    background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:var(--text-mid);
+    font-family:var(--font-mono); font-size:11px; padding:5px 6px; border-radius:8px; cursor:pointer;
+    max-width:118px; color-scheme: dark;
+  }
+  .history-date-input:focus{ outline:none; border-color:var(--transfer); }
+  .history-toggle{
+    background:rgba(124,156,255,0.12); border:1px solid rgba(124,156,255,0.3); color:var(--transfer);
+    font-family:var(--font-mono); font-size:10.5px; padding:5px 10px; border-radius:8px; cursor:pointer;
+    transition: background 0.2s ease; white-space:nowrap;
+  }
+  .history-toggle:hover{ background:rgba(124,156,255,0.22); }
+  .hist-edit{ background:none; border:none; color:var(--text-dim); font-size:14px; cursor:pointer; padding:0 4px; line-height:1; opacity:0.5; transition:opacity 0.2s, color 0.2s; }
+  .hist-edit:hover{ opacity:1; color:var(--transfer); }
+  .hist-day-header{
+    font-family:var(--font-mono); font-size:10.5px; color:var(--text-dim); text-transform:uppercase;
+    letter-spacing:1.2px; padding:14px 14px 6px;
+  }
+  .hist-day-header:first-child{ padding-top:6px; }
+  .hist-date-balance{
+    padding:6px 14px 12px; border-bottom:1px solid rgba(255,255,255,0.06); margin-bottom:2px;
+  }
+  .hdb-title{
+    font-family:var(--font-mono); font-size:10px; color:var(--text-dim); text-transform:uppercase;
+    letter-spacing:1px; margin-bottom:6px;
+  }
+  .hdb-row{ display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:3px 0; }
+  .hdb-name{ display:flex; align-items:center; gap:6px; color:var(--text-mid); }
+  .hdb-amt{ font-family:var(--font-mono); color:var(--text-hi); }
+  .hdb-total{ border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:7px; }
+  .hdb-total .hdb-name{ color:var(--text-hi); font-weight:600; }
+  .hdb-total .hdb-amt{ font-weight:600; }
+  .balance-card{ padding:16px; }
+  .balance-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .bal-item{ background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:14px; position:relative; overflow:hidden; }
+  .bal-item.span2{ grid-column: span 2; }
+  .bal-item .bal-name{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; font-family:var(--font-mono); }
+  .bal-item .bal-amt{ font-family:var(--font-mono); font-size:19px; font-weight:600; margin-top:6px; color:var(--text-hi); }
+  .bal-item .bal-amt.neg{ color: var(--out); }
+  .dot{ width:6px;height:6px;border-radius:50%; display:inline-block;margin-right:6px; box-shadow:0 0 8px currentColor; flex-shrink:0; }
+
+  .loans-card{ padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .loan-group-label{ font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--text-dim); margin-top:4px; }
+  .loan-item{ background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .loan-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .loan-person{ font-size:14px; font-weight:600; color:var(--text-hi); }
+  .loan-sub{ font-size:11px; color:var(--text-dim); font-family:var(--font-mono); }
+  .loan-amt{ font-family:var(--font-mono); font-weight:600; font-size:15px; }
+  .loan-amt.owe{ color:var(--out); }
+  .loan-amt.owed{ color:var(--in); }
+  .settle-btn{
+    background:rgba(245,166,35,0.12); border:1px solid rgba(245,166,35,0.35); color:var(--loan);
+    font-family:var(--font-mono); font-size:11px; padding:6px 11px; border-radius:8px; cursor:pointer;
+  }
+  .settle-form{ display:flex; gap:8px; align-items:center; }
+  .settle-form input, .settle-form select{
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.10); color:var(--text-hi);
+    font-family:var(--font-body); font-size:13px; padding:9px 10px; border-radius:9px; outline:none;
+  }
+  .settle-form input{ flex:1; font-family:var(--font-mono); }
+  .settle-form select{ flex:1; }
+  .settle-confirm{
+    background:linear-gradient(135deg, var(--loan), #ffd699); border:none; color:#2a1a02;
+    font-family:var(--font-display); font-weight:600; font-size:12px; padding:9px 12px; border-radius:9px; cursor:pointer;
+  }
+
+  .analysis-card{ padding:18px; display:flex; flex-direction:column; gap:16px; }
+  .analysis-stats{ display:flex; gap:10px; }
+  .stat-box{
+    flex:1; min-width:0; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:10px 8px;
+    font-family:inherit; text-align:left; cursor:pointer; transition: all 0.2s ease; appearance:none; -webkit-appearance:none;
+  }
+  .stat-box .s-label{ font-size:9.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px; font-family:var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stat-box .s-val{ font-family:var(--font-mono); font-size:14px; font-weight:600; margin-top:4px; line-height:1.25; overflow-wrap:break-word; word-break:break-word; }
+  .stat-box .s-val.in{ color:var(--in); }
+  .stat-box .s-val.out{ color:var(--out); }
+  .stat-box .s-val.loan{ color:var(--loan); }
+  .stat-box:hover{ border-color:rgba(255,255,255,0.18); }
+  .stat-box.active-view[data-view="spent"]{ border-color:rgba(255,77,77,0.5); box-shadow:0 0 14px rgba(255,77,77,0.15); background:rgba(255,77,77,0.06); }
+  .stat-box.active-view[data-view="received"]{ border-color:rgba(34,212,107,0.5); box-shadow:0 0 14px rgba(34,212,107,0.15); background:rgba(34,212,107,0.06); }
+  .stat-box.active-view[data-view="loan"]{ border-color:rgba(245,166,35,0.5); box-shadow:0 0 14px rgba(245,166,35,0.15); background:rgba(245,166,35,0.06); }
+
+  .radial-title{ text-align:center; font-family:var(--font-display); font-size:14px; font-weight:600; color:var(--text-hi); }
+  .radial-subtitle{ text-align:center; font-family:var(--font-mono); font-size:10.5px; color:var(--text-dim); letter-spacing:0.5px; margin-top:-6px; }
+
+  .donut-wrap{ display:flex; justify-content:center; }
+  .donut-click{ position:relative; display:inline-block; background:none; border:none; padding:0; cursor:pointer; appearance:none; -webkit-appearance:none; line-height:0; transition: transform 0.15s ease; }
+  .donut-click:hover{ transform: scale(1.03); }
+  .radial-svg{ display:block; }
+  .donut-hole{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:74px; height:74px; border-radius:50%; padding:4px; box-sizing:border-box;
+    background: radial-gradient(circle at 35% 30%, #202a44, #131a2c);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .donut-hole .dh-label{ font-size:8.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; font-family:var(--font-mono); white-space:nowrap; }
+  .donut-hole .dh-val{
+    font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--text-hi); margin-top:3px;
+    line-height:1.15; text-align:center; overflow-wrap:break-word; word-break:break-word; max-width:100%;
+  }
+
+  .details-toggle{
+    display:flex; align-items:center; justify-content:center; gap:6px; width:100%;
+    background:none; border:none; padding:6px; margin-top:2px; cursor:pointer;
+    font-family:var(--font-mono); font-size:11.5px; color:var(--text-dim); letter-spacing:0.3px;
+    appearance:none; -webkit-appearance:none;
+  }
+  .details-toggle:hover{ color:var(--text-mid); }
+  .details-toggle .chevron{ display:inline-block; transition: transform 0.25s ease; font-size:10px; }
+  .details-toggle .chevron.open{ transform: rotate(180deg); }
+
+  .legend{ display:flex; flex-direction:column; gap:9px; padding-top:4px; }
+  .legend-item{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; }
+  .legend-left{ display:flex; align-items:center; gap:7px; min-width:0; flex:1 1 auto; }
+  .legend-name{ flex:1; min-width:0; color:var(--text-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .legend-amt{ font-family:var(--font-mono); color:var(--text-mid); white-space:nowrap; flex:0 0 auto; }
+
+  .month-block{ display:flex; flex-direction:column; gap:8px; }
+  .month-block + .month-block{ margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.08); }
+  .month-title{ font-family:var(--font-display); font-size:13px; font-weight:600; color:var(--text-hi); letter-spacing:0.4px; }
+  .month-row{ display:flex; flex-direction:column; gap:4px; }
+  .month-row-top{ display:flex; justify-content:space-between; font-size:12.5px; }
+  .month-row-top .m-name{ color:var(--text-mid); }
+  .month-row-top .m-amt{ font-family:var(--font-mono); color:var(--text-hi); }
+  .month-bar-track{ height:7px; border-radius:6px; background:rgba(255,255,255,0.06); overflow:hidden; }
+  .month-bar-fill{ height:100%; border-radius:6px; background:linear-gradient(90deg, #ff4d4d, #ff8a8a); }
+  .month-bar-fill.in{ background:linear-gradient(90deg, #22d46b, #6fe6a0); }
+
+  .history-card{ padding:16px 8px 8px; }
+  .history-card .section-title{ padding-left:14px; padding-bottom:6px; }
+  .history-list{ max-height:340px; overflow-y:auto; display:flex; flex-direction:column; }
+  .hist-item{ display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); gap:10px; }
+  .hist-item:first-child{ border-top:none; }
+  .hist-left{ display:flex; flex-direction:column; gap:3px; min-width:0; flex:1 1 auto; }
+  .hist-desc{ font-size:14px; color:var(--text-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hist-meta{ font-size:11px; color:var(--text-dim); font-family:var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hist-right{ text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .hist-amt{ font-family:var(--font-mono); font-weight:600; font-size:15px; }
+  .hist-amt.in{ color:var(--in); }
+  .hist-amt.out{ color:var(--out); }
+  .hist-amt.transfer{ color:var(--transfer); }
+  .hist-amt.loan{ color:var(--loan); }
+  .hist-del{ background:none; border:none; color:var(--text-dim); font-size:16px; cursor:pointer; padding:0 4px; line-height:1; opacity:0.5; transition:opacity 0.2s, color 0.2s; }
+  .hist-del:hover{ opacity:1; color:var(--out); }
+  .hist-row-inner{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+
+  .empty{ text-align:center; color:var(--text-dim); font-size:13px; padding:30px 10px; }
+  .history-list::-webkit-scrollbar{ width:5px; }
+  .history-list::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.12); border-radius:10px; }
+
+  footer{ text-align:center; color:var(--text-dim); font-size:11px; font-family:var(--font-mono); padding-top:4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Expense Tracker</h1>
+    <div class="sub">Personal Cash Flow</div>
+  </header>
+
+  <div class="glass form-card">
+    <div class="toggle">
+      <div class="blob c-out" id="blob"></div>
+      <button type="button" class="active" data-type="out" id="btnOut">OUT</button>
+      <button type="button" data-type="transfer" id="btnTransfer">TRANSFER</button>
+      <button type="button" data-type="in" id="btnIn">IN</button>
+      <button type="button" data-type="loan" id="btnLoan">LOAN</button>
+    </div>
+
+    <!-- IN / OUT block -->
+    <div class="in-out-block" id="inOutBlock">
+      <div class="field">
+        <label id="lblFor">For what</label>
+        <input type="text" id="descInput" placeholder="e.g. groceries, tea, rent" list="descSuggestions" autocomplete="off">
+        <datalist id="descSuggestions"></datalist>
+      </div>
+
+      <div class="chip-row" id="chipRow"></div>
+
+      <div id="paidBySection">
+        <div class="paidby-row">
+          <button type="button" class="paidby-btn active" data-paidby="me" id="btnPaidMe">I paid</button>
+          <button type="button" class="paidby-btn" data-paidby="other" id="btnPaidOther">Someone else paid</button>
+        </div>
+
+        <div id="paidByOtherFields" class="paidby-other-fields hidden">
+          <div class="chip-row" id="paidByChipRow"></div>
+          <div class="field">
+            <label>Who paid</label>
+            <input type="text" id="paidByPerson" placeholder="e.g. Papa, Mummy, Rahul">
+          </div>
+          <div class="field">
+            <label>Amount</label>
+            <input type="number" id="paidByAmount" placeholder="0.00" inputmode="decimal" step="0.01">
+          </div>
+        </div>
+      </div>
+
+      <div id="modeSection">
+        <div class="split-label-row">
+          <label>Mode &amp; amount</label>
+          <button type="button" class="add-mode-btn" id="addModeBtn">+ Split mode</button>
+        </div>
+        <div class="mode-rows" id="modeRows"></div>
+
+        <div class="split-total">
+          <span>Total</span>
+          <span class="val out" id="splitTotal">₹0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transfer block -->
+    <div class="transfer-block" id="transferBlock">
+      <div class="field">
+        <label>Note</label>
+        <input type="text" id="transferDesc" placeholder="e.g. ATM withdrawal, exchanged with Rahul">
+      </div>
+
+      <div class="chip-row" id="transferChipRow"></div>
+
+      <div class="split-label-row"><label>From → To</label></div>
+      <div class="swap-row">
+        <select id="transferFrom"></select>
+        <div class="swap-icon">⇄</div>
+        <select id="transferTo"></select>
+      </div>
+
+      <div class="field">
+        <label>Amount</label>
+        <input type="number" id="transferAmount" placeholder="0.00" inputmode="decimal" step="0.01">
+      </div>
+    </div>
+
+    <!-- Loan block -->
+    <div class="loan-block" id="loanBlock">
+      <div class="loan-toggle">
+        <button type="button" class="active" data-loan="borrow" id="btnBorrow">I Borrowed</button>
+        <button type="button" data-loan="lend" id="btnLend">I Lent</button>
+      </div>
+
+      <div class="field">
+        <label>Person</label>
+        <input type="text" id="loanPerson" placeholder="e.g. Rahul, Papa">
+      </div>
+
+      <div class="field">
+        <label>Note (optional)</label>
+        <input type="text" id="loanNote" placeholder="e.g. for movie tickets">
+      </div>
+
+      <div class="split-label-row"><label id="loanBucketLabel">Money received into</label></div>
+      <div class="swap-row" style="justify-content:center;">
+        <select id="loanBucket"></select>
+      </div>
+
+      <div class="field">
+        <label>Amount</label>
+        <input type="number" id="loanAmount" placeholder="0.00" inputmode="decimal" step="0.01">
+      </div>
+    </div>
+
+    <button class="enter-btn out" id="enterBtn">Enter</button>
+    <button type="button" class="cancel-edit-btn hidden" id="cancelEditBtn">✕ Cancel edit</button>
+  </div>
+
+  <div>
+    <div class="section-title">Balance</div>
+    <div class="glass balance-card" style="margin-top:8px;">
+      <div class="balance-grid" id="balanceGrid"></div>
+    </div>
+  </div>
+
+  <div id="loansSection">
+    <div class="section-title">Loans</div>
+    <div class="glass loans-card" style="margin-top:8px;" id="loansCard"></div>
+  </div>
+
+  <div>
+    <div class="section-title-row">
+      <div class="section-title">Analysis</div>
+      <span class="analysis-scope-tag" id="analysisScopeTag"></span>
+    </div>
+    <div class="glass analysis-card" style="margin-top:8px;" id="analysisCard"></div>
+  </div>
+
+  <div>
+    <div class="section-title">Monthly</div>
+    <div class="glass analysis-card" style="margin-top:8px;" id="monthlyCard"></div>
+  </div>
+
+  <div>
+    <div class="section-title-row">
+      <div class="section-title">History</div>
+      <div class="history-controls">
+        <input type="date" id="historyDateInput" class="history-date-input" title="Jump to a date">
+        <button type="button" class="history-toggle" id="historyToggleBtn">Show previous days</button>
+      </div>
+    </div>
+    <div class="glass history-card" style="margin-top:8px;">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-title">Backup</div>
+    <div class="glass backup-card" style="margin-top:8px;">
+      <div class="backup-note">Save all your balances, history and loans to a file, or load one back in. Use this to move your data to a new device, a new site address, or to keep a safe copy.</div>
+      <div class="backup-actions">
+        <button type="button" class="backup-btn" id="exportBtn">⬇ Export backup</button>
+        <button type="button" class="backup-btn" id="importBtn">⬆ Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      <div class="backup-confirm hidden" id="importConfirm">
+        <div id="importSummary"></div>
+        <div class="backup-actions">
+          <button type="button" class="backup-btn danger" id="importReplaceBtn">Replace my data</button>
+          <button type="button" class="backup-btn" id="importCancelBtn">Cancel</button>
+        </div>
+      </div>
+      <div class="backup-msg" id="backupMsg"></div>
+    </div>
+  </div>
+
+  <footer id="statusFooter">loading…</footer>
+</div>
+
+<script>
+// Catch anything unexpected so one bad interaction can't silently break the
+// whole app — surface it via the status line instead of a blank/frozen UI.
+window.addEventListener('error', (e)=>{
+  console.error('App error:', e.error || e.message);
+  const footer = document.getElementById('statusFooter');
+  if(footer) footer.textContent = 'Something went wrong — your data is safe';
+});
+window.addEventListener('unhandledrejection', (e)=>{
+  console.error('App error:', e.reason);
+  const footer = document.getElementById('statusFooter');
+  if(footer) footer.textContent = 'Something went wrong — your data is safe';
+});
+
+// Wrap a click handler so a thrown error or rejected promise inside it never
+// escapes uncaught — logs it and keeps the rest of the app responsive.
+function safeAsync(fn){
+  return (...args) => {
+    try{
+      const result = fn(...args);
+      if(result && typeof result.catch === 'function'){
+        result.catch(err=>{ console.error(err); setStatus('Something went wrong — your data is safe'); });
+      }
+    }catch(err){
+      console.error(err);
+      setStatus('Something went wrong — your data is safe');
+    }
+  };
+}
+
+const BUCKETS = {
+  sbi:     { label: 'SBI',     dot: '#7c9cff' },
+  bom:     { label: 'BOM',     dot: '#22d46b' },
+  cash:    { label: 'Cash',    dot: '#ffcf6b' },
+  coins:   { label: 'Coins',   dot: '#ff9f6b' },
+  savings: { label: 'Savings', dot: '#c792ff' },
+};
+const MODE_TO_BUCKET = {
+  sbi_upi:'sbi', sbi_atm:'sbi',
+  bom_upi:'bom', bom_atm:'bom',
+  cash:'cash', coins:'coins',
+  savings:'savings'
+};
+const MODE_LABEL = {
+  sbi_upi:'SBI UPI', sbi_atm:'SBI ATM',
+  bom_upi:'BOM UPI', bom_atm:'BOM ATM',
+  cash:'Cash', coins:'Coins', savings:'Savings', other:'Other'
+};
+const MODES_IN  = ['sbi_upi','bom_upi','cash','coins','savings','other'];
+const MODES_OUT = ['sbi_upi','bom_upi','sbi_atm','bom_atm','cash','coins','savings','other'];
+
+const CATEGORIES_OUT = ['Diet Coke','Clothes','Skincare','Food','Snacks','Travel','Mummy','Papa'];
+const CATEGORIES_IN  = ['Mummy','Papa','Miscellaneous'];
+
+const TRANSFER_TAGS = [
+  { label:'ATM Withdrawal',      from:'sbi',  to:'cash' },
+  { label:'Paid UPI, Got Cash',  from:'sbi',  to:'cash' },
+  { label:'Gave Cash, Got UPI',  from:'cash', to:'sbi'  },
+  { label:'Deposit',             from:'cash', to:'sbi'  },
+];
+
+const CAT_PALETTE = ['#ff4d4d','#ff9f6b','#ffcf6b','#c792ff','#7c9cff','#22d46b','#4dd0e1','#f06292'];
+
+const DEFAULT_BALANCES = { sbi: 2109.32, bom: 875, cash: 510, coins: 20, savings: 13500 };
+const STORAGE_KEY = 'ledger-data';
+const RETENTION_DAYS = 62; // keep roughly 2 months of transaction history
+
+let state = { balances: {...DEFAULT_BALANCES}, history: [], loans: [] };
+let currentType = 'out';
+let selectedCategory = null;
+let lastAutoFilledCategory = null;
+let selectedTransferTag = null;
+let loanType = 'borrow';
+let openSettleId = null;
+let rowSeq = 0;
+let paidByOther = false;
+const PAIDBY_QUICK = ['Papa', 'Mummy'];
+let editingId = null;
+let editingType = null;
+let editingTs = null;
+let editSnapshot = null;
+let historyDateFilter = null;
+
+const fmt = (n) => {
+  const sign = n < 0 ? '-' : '';
+  return sign + Math.abs(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+
+// Compact Indian-style formatting (K/L/Cr) for tight spaces like the donut
+// center and stat boxes, where a long precise figure would overflow and
+// overlap surrounding text. Full precision is still shown in History/Balance.
+const fmtCompact = (n) => {
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if(abs >= 1e7) return sign + trimZero(abs/1e7) + 'Cr';
+  if(abs >= 1e5) return sign + trimZero(abs/1e5) + 'L';
+  if(abs >= 1e3) return sign + trimZero(abs/1e3) + 'K';
+  return sign + trimZero(abs);
+};
+function trimZero(n){
+  return n.toFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2).replace(/\.0+$/,'').replace(/(\.\d*[1-9])0+$/,'$1');
+}
+
+function setStatus(msg){ document.getElementById('statusFooter').textContent = msg; }
+
+// Storage layer: prefer the Claude artifact storage API (window.storage) when
+// available — that's what persists inside claude.ai. When this file is opened
+// directly in a browser (downloaded, double-clicked, file:// URL) that API
+// doesn't exist, so fall back to localStorage, which persists fine for a file
+// reopened from the same location in the same browser. If neither works,
+// data just lives in memory for the session.
+const hasNativeStorage = (typeof window !== 'undefined') && !!window.storage && typeof window.storage.get === 'function';
+let usingFallbackStorage = !hasNativeStorage;
+
+async function storageGet(key){
+  if(hasNativeStorage){
+    try{
+      return await window.storage.get(key, false);
+    }catch(e){
+      // key not found (or native call failed) — fall through to local fallback
+    }
+  }
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? { key, value: raw, shared:false } : null;
+  }catch(e){
+    return null;
+  }
+}
+
+async function storageSet(key, value){
+  let nativeOk = false;
+  if(hasNativeStorage){
+    try{
+      const res = await window.storage.set(key, value, false);
+      nativeOk = !!res;
+    }catch(e){
+      nativeOk = false;
+    }
+  }
+  let localOk = false;
+  try{
+    localStorage.setItem(key, value);
+    localOk = true;
+  }catch(e){
+    localOk = false;
+  }
+  return nativeOk || localOk;
+}
+
+function pruneHistory(){
+  const cutoff = Date.now() - RETENTION_DAYS*24*60*60*1000;
+  const before = state.history.length;
+  state.history = state.history.filter(h => h.ts >= cutoff);
+  if(state.history.length !== before){
+    saveState();
+  }
+}
+
+async function loadState(){
+  try{
+    const res = await storageGet(STORAGE_KEY);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      state.balances = { ...DEFAULT_BALANCES, ...(parsed.balances||{}) };
+      state.history = Array.isArray(parsed.history) ? parsed.history : [];
+      state.loans = Array.isArray(parsed.loans) ? parsed.loans : [];
+    }
+    setStatus(usingFallbackStorage ? 'saved on this device' : 'synced');
+  }catch(e){
+    setStatus('starting fresh');
+  }
+  try{
+    pruneHistory();
+    renderBalances();
+    renderHistory();
+    renderAnalysis();
+    renderMonthly();
+    renderLoans();
+    refreshDescSuggestions();
+  }catch(err){
+    console.error('Render error:', err);
+    setStatus('Something went wrong — your data is safe');
+  }
+}
+
+async function saveState(){
+  try{
+    setStatus('saving…');
+    const ok = await storageSet(STORAGE_KEY, JSON.stringify(state));
+    setStatus(ok ? (usingFallbackStorage ? 'saved on this device' : 'saved') : 'save failed');
+  }catch(e){
+    setStatus('save failed — data kept in session only');
+  }
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function bucketOptionsHtml(selected){
+  return Object.keys(BUCKETS).map(k => `<option value="${k}" ${k===selected?'selected':''}>${BUCKETS[k].label}</option>`).join('');
+}
+
+/* ---------- Balances ---------- */
+function renderBalances(){
+  const grid = document.getElementById('balanceGrid');
+  grid.innerHTML = '';
+  const keys = Object.keys(BUCKETS);
+  keys.forEach((key, idx)=>{
+    const b = BUCKETS[key];
+    const val = state.balances[key] ?? 0;
+    const el = document.createElement('div');
+    el.className = 'bal-item' + (idx === keys.length - 1 && (keys.length % 2 === 1) ? ' span2' : '');
+    el.innerHTML = `
+      <div class="bal-name"><span class="dot" style="background:${b.dot};color:${b.dot}"></span>${b.label}</div>
+      <div class="bal-amt ${val<0?'neg':''}">₹${fmt(val)}</div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+/* ---------- History ---------- */
+let historyShowAll = false;
+
+function dayInfo(ts){
+  const d = new Date(ts);
+  const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const today = new Date();
+  const yest = new Date(); yest.setDate(today.getDate()-1);
+  const todayKey = today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  const yestKey = yest.getFullYear()+'-'+String(yest.getMonth()+1).padStart(2,'0')+'-'+String(yest.getDate()).padStart(2,'0');
+  let label;
+  if(key === todayKey) label = 'Today';
+  else if(key === yestKey) label = 'Yesterday';
+  else label = d.toLocaleDateString('en-IN', {weekday:'short', day:'2-digit', month:'short'});
+  return { key, label };
+}
+
+function buildHistRow(item){
+  const row = document.createElement('div');
+  row.className = 'hist-item';
+  const timeStr = new Date(item.ts).toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+
+  let metaLine, amtSign, amtClass, descLine;
+  if(item.type === 'transfer'){
+    metaLine = `${BUCKETS[item.from]?.label || item.from} → ${BUCKETS[item.to]?.label || item.to} · ${timeStr}`;
+    amtSign = '⇄'; amtClass = 'transfer';
+    descLine = item.desc || '(transfer)';
+  } else if(item.type === 'loan'){
+    const dir = item.subtype === 'borrow' ? `Borrowed from ${item.person}` : `Lent to ${item.person}`;
+    const bucketPart = item.noCash ? 'No cash moved' : (BUCKETS[item.bucket]?.label || item.bucket);
+    metaLine = `${dir} · ${bucketPart} · ${timeStr}`;
+    amtSign = item.subtype === 'borrow' ? '+' : '-';
+    amtClass = 'loan';
+    descLine = item.note ? item.note : dir;
+  } else if(item.type === 'loan_repay'){
+    const dir = item.subtype === 'borrow' ? `Repaid ${item.person}` : `${item.person} repaid you`;
+    metaLine = `${dir} · ${BUCKETS[item.bucket]?.label || item.bucket} · ${timeStr}`;
+    amtSign = item.subtype === 'borrow' ? '-' : '+';
+    amtClass = 'loan';
+    descLine = dir;
+  } else {
+    const modeSummary = item.paidBy
+      ? `Paid by ${item.paidBy}`
+      : (item.breakdown||[]).map(b => `${b.label} ₹${fmt(b.amount)}`).join(' + ');
+    metaLine = `${modeSummary} · ${timeStr}`;
+    amtSign = item.type === 'in' ? '+' : '-';
+    amtClass = item.type;
+    descLine = item.desc || '(no description)';
+  }
+  const catTag = item.category ? `[${item.category}] ` : '';
+  const editable = item.type !== 'loan_repay';
+
+  row.innerHTML = `
+    <div class="hist-left">
+      <div class="hist-desc">${catTag}${escapeHtml(descLine)}</div>
+      <div class="hist-meta">${escapeHtml(metaLine)}</div>
+    </div>
+    <div class="hist-row-inner">
+      <div class="hist-right">
+        <div class="hist-amt ${amtClass}">${amtSign}₹${fmt(item.total)}</div>
+      </div>
+      ${editable ? `<button class="hist-edit" data-id="${item.id}" title="Edit">✎</button>` : ''}
+      <button class="hist-del" data-id="${item.id}" title="Delete">✕</button>
+    </div>
+  `;
+  return row;
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  const toggleBtn = document.getElementById('historyToggleBtn');
+  list.innerHTML = '';
+
+  if(!state.history || state.history.length === 0){
+    list.innerHTML = '<div class="empty">No transactions yet — add your first one above.</div>';
+    if(toggleBtn) toggleBtn.classList.add('hidden');
+    return;
+  }
+
+  if(historyDateFilter){
+    const matches = state.history.filter(item => dayInfo(item.ts).key === historyDateFilter);
+    const header = document.createElement('div');
+    header.className = 'hist-day-header';
+    const filterDate = new Date(historyDateFilter + 'T00:00:00');
+    header.textContent = filterDate.toLocaleDateString('en-IN', {weekday:'short', day:'2-digit', month:'short', year:'numeric'});
+    list.appendChild(header);
+
+    const balDiv = document.createElement('div');
+    balDiv.className = 'hist-date-balance';
+    const asOfBalances = balancesAsOf(historyDateFilter);
+    const bucketRows = Object.keys(BUCKETS).map(k=>{
+      const b = BUCKETS[k];
+      const val = asOfBalances[k] ?? 0;
+      return `
+        <div class="hdb-row">
+          <span class="hdb-name"><span class="dot" style="background:${b.dot};color:${b.dot}"></span>${b.label}</span>
+          <span class="hdb-amt">₹${fmt(val)}</span>
+        </div>
+      `;
+    }).join('');
+    const asOfTotal = Object.values(asOfBalances).reduce((s,v)=>s+v, 0);
+    balDiv.innerHTML = `
+      <div class="hdb-title">Balance as of this date</div>
+      ${bucketRows}
+      <div class="hdb-row hdb-total"><span class="hdb-name">Total</span><span class="hdb-amt">₹${fmt(asOfTotal)}</span></div>
+    `;
+    list.appendChild(balDiv);
+
+    if(matches.length === 0){
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'empty';
+      emptyDiv.textContent = 'No transactions on this date.';
+      list.appendChild(emptyDiv);
+    } else {
+      [...matches].reverse().forEach(item => list.appendChild(buildHistRow(item)));
+    }
+
+    list.querySelectorAll('.hist-del').forEach(btn=>{
+      btn.addEventListener('click', safeAsync(()=> deleteEntry(btn.dataset.id)));
+    });
+    list.querySelectorAll('.hist-edit').forEach(btn=>{
+      btn.addEventListener('click', safeAsync(()=> editEntry(btn.dataset.id)));
+    });
+
+    if(toggleBtn){
+      toggleBtn.classList.remove('hidden');
+      toggleBtn.textContent = 'Clear date filter';
+    }
+    return;
+  }
+
+  const groups = new Map();
+  [...state.history].reverse().forEach(item=>{
+    const { key, label } = dayInfo(item.ts);
+    if(!groups.has(key)) groups.set(key, { label, items: [] });
+    groups.get(key).items.push(item);
+  });
+
+  const groupKeys = [...groups.keys()];
+  const visibleKeys = historyShowAll ? groupKeys : groupKeys.slice(0, 1);
+
+  visibleKeys.forEach(key=>{
+    const group = groups.get(key);
+    const header = document.createElement('div');
+    header.className = 'hist-day-header';
+    header.textContent = group.label;
+    list.appendChild(header);
+    group.items.forEach(item=> list.appendChild(buildHistRow(item)));
+  });
+
+  list.querySelectorAll('.hist-del').forEach(btn=>{
+    btn.addEventListener('click', safeAsync(()=> deleteEntry(btn.dataset.id)));
+  });
+  list.querySelectorAll('.hist-edit').forEach(btn=>{
+    btn.addEventListener('click', safeAsync(()=> editEntry(btn.dataset.id)));
+  });
+
+  if(toggleBtn){
+    if(groupKeys.length <= 1){
+      toggleBtn.classList.add('hidden');
+    } else {
+      toggleBtn.classList.remove('hidden');
+      toggleBtn.textContent = historyShowAll ? 'Show today only' : 'Show previous days';
+    }
+  }
+}
+
+/* ---------- Analysis (donut) ---------- */
+function monthKey(ts){
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function monthLabel(ts){
+  return new Date(ts).toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+}
+
+function renderMonthly(){
+  const card = document.getElementById('monthlyCard');
+  const relevant = state.history.filter(h => h.type === 'out' || h.type === 'in');
+  if(relevant.length === 0){
+    card.innerHTML = '<div class="empty">No transactions yet for a monthly view.</div>';
+    return;
+  }
+
+  const groups = {};
+  relevant.forEach(h=>{
+    const key = monthKey(h.ts);
+    if(!groups[key]) groups[key] = { label: monthLabel(h.ts), out:0, in:0 };
+    if(h.type === 'out') groups[key].out += h.total; else groups[key].in += h.total;
+  });
+
+  const sortedKeys = Object.keys(groups).sort().reverse();
+  const maxVal = Math.max(1, ...sortedKeys.map(k => Math.max(groups[k].out, groups[k].in)));
+
+  card.innerHTML = sortedKeys.map(k=>{
+    const g = groups[k];
+    const outPct = g.out > 0 ? Math.max(4, Math.round((g.out/maxVal)*100)) : 0;
+    const inPct = g.in > 0 ? Math.max(4, Math.round((g.in/maxVal)*100)) : 0;
+    return `
+      <div class="month-block">
+        <div class="month-title">${escapeHtml(g.label)}</div>
+        <div class="month-row">
+          <div class="month-row-top"><span class="m-name">Spent</span><span class="m-amt">₹${fmt(g.out)}</span></div>
+          <div class="month-bar-track"><div class="month-bar-fill" style="width:${outPct}%"></div></div>
+        </div>
+        <div class="month-row">
+          <div class="month-row-top"><span class="m-name">Received</span><span class="m-amt">₹${fmt(g.in)}</span></div>
+          <div class="month-bar-track"><div class="month-bar-fill in" style="width:${inPct}%"></div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+let analysisView = 'spent';
+let analysisDetailsOpen = false;
+
+function setAnalysisView(view){
+  analysisView = view;
+  analysisDetailsOpen = false;
+  renderAnalysis();
+}
+
+function toggleAnalysisDetails(){
+  analysisDetailsOpen = !analysisDetailsOpen;
+  renderAnalysis();
+}
+
+function groupByCategoryOrDesc(entries){
+  const totals = {};
+  entries.forEach(h=>{
+    const key = h.category || (h.desc ? h.desc.trim() : '') || 'Uncategorized';
+    totals[key] = (totals[key] || 0) + h.total;
+  });
+  // every category gets its own entry, largest first — nothing is lumped into "Other"
+  return Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+}
+
+// Distinct color for any number of categories: the curated palette first,
+// then evenly spaced hues so extra categories never repeat a color.
+function categoryColor(i){
+  if(i < CAT_PALETTE.length) return CAT_PALETTE[i];
+  const hue = Math.round(((i - CAT_PALETTE.length) * 47 + 20) % 360);
+  return `hsl(${hue}, 70%, 62%)`;
+}
+
+function buildSegments(pairs, colorFn){
+  const grandTotal = pairs.reduce((s,[,v])=>s+v,0);
+  let cursor = 0;
+  return pairs.map(([name, amt], i)=>{
+    const color = colorFn(i, name, amt);
+    const startPct = grandTotal ? (cursor/grandTotal)*100 : 0;
+    cursor += amt;
+    const endPct = grandTotal ? (cursor/grandTotal)*100 : 0;
+    const pct = grandTotal ? (amt/grandTotal)*100 : 0;
+    return { name, amt, color, startPct, endPct, pct };
+  });
+}
+
+function renderRadialBlock(segments, holeLabel, title, subtitle){
+  if(segments.length === 0) return '';
+  const grandTotal = segments.reduce((s,seg)=>s+seg.amt,0);
+
+  const legendHtml = segments.map(s=>{
+    const pct = Math.round(s.pct);
+    return `
+      <div class="legend-item">
+        <div class="legend-left">
+          <span class="dot" style="background:${s.color};color:${s.color}"></span>
+          <span class="legend-name">${escapeHtml(s.name)}</span>
+        </div>
+        <span class="legend-amt">₹${fmt(s.amt)} · ${pct}%</span>
+      </div>
+    `;
+  }).join('');
+
+  // Concentric progress rings — outermost ring is the first (largest) segment,
+  // each ring's arc length is that segment's own share (0-100%) of the total,
+  // drawn clockwise from the top, echoing a radial gauge chart.
+  const SIZE = 170, CX = 85, CY = 85;
+  const R_OUTER = 78, R_INNER = 44;
+  const n = segments.length;
+  const step = n > 1 ? (R_OUTER - R_INNER) / (n - 1) : 0;
+  // ring thickness shrinks as categories increase, so every ring still fits
+  const STROKE = n > 1 ? Math.max(2, Math.min(9, step - 1)) : 9;
+
+  const ringsSvg = segments.map((s,i)=>{
+    const r = R_OUTER - i*step;
+    const circumference = 2*Math.PI*r;
+    const filled = circumference * (Math.min(100,Math.max(0,s.pct))/100);
+    const remainder = circumference - filled;
+    return `
+      <circle cx="${CX}" cy="${CY}" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="${STROKE}"></circle>
+      <circle cx="${CX}" cy="${CY}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${STROKE}"
+        stroke-linecap="round" stroke-dasharray="${filled.toFixed(2)} ${remainder.toFixed(2)}"></circle>
+    `;
+  }).join('');
+
+  return `
+    ${title ? `<div class="radial-title">${escapeHtml(title)}</div>` : ''}
+    ${subtitle ? `<div class="radial-subtitle">${escapeHtml(subtitle)}</div>` : ''}
+    <div class="donut-wrap">
+      <button type="button" class="donut-click" id="analysisDonutBtn" title="Tap for details">
+        <svg class="radial-svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}">
+          <g transform="rotate(-90 ${CX} ${CY})">${ringsSvg}</g>
+        </svg>
+        <div class="donut-hole">
+          <div class="dh-label">${escapeHtml(holeLabel)}</div>
+          <div class="dh-val" title="₹${fmt(grandTotal)}">₹${fmtCompact(grandTotal)}</div>
+        </div>
+      </button>
+    </div>
+    <button type="button" class="details-toggle" id="analysisDetailsToggle">
+      <span>${analysisDetailsOpen ? 'Hide details' : 'Show details'}</span>
+      <span class="chevron ${analysisDetailsOpen ? 'open' : ''}">▾</span>
+    </button>
+    <div class="legend ${analysisDetailsOpen ? '' : 'hidden'}" id="analysisLegend">${legendHtml}</div>
+  `;
+}
+
+function renderAnalysis(){
+  const card = document.getElementById('analysisCard');
+  const nowKey = monthKey(Date.now());
+  const scopeTag = document.getElementById('analysisScopeTag');
+  if(scopeTag) scopeTag.textContent = new Date().toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+  const outEntries = state.history.filter(h => h.type === 'out' && monthKey(h.ts) === nowKey);
+  const inEntries = state.history.filter(h => h.type === 'in' && monthKey(h.ts) === nowKey);
+  const totalOut = outEntries.reduce((s,h)=>s+h.total,0);
+  const totalIn = inEntries.reduce((s,h)=>s+h.total,0);
+  const activeLoans = state.loans.filter(l => l.remaining > 0.004);
+  const loanOpenTotal = activeLoans.reduce((s,l)=>s+l.remaining,0);
+
+  const statsHtml = `
+    <div class="analysis-stats">
+      <button type="button" class="stat-box ${analysisView==='spent' ? 'active-view' : ''}" data-view="spent">
+        <div class="s-label">Spent</div>
+        <div class="s-val out" title="₹${fmt(totalOut)}">₹${fmtCompact(totalOut)}</div>
+      </button>
+      <button type="button" class="stat-box ${analysisView==='received' ? 'active-view' : ''}" data-view="received">
+        <div class="s-label">Received</div>
+        <div class="s-val in" title="₹${fmt(totalIn)}">₹${fmtCompact(totalIn)}</div>
+      </button>
+      <button type="button" class="stat-box ${analysisView==='loan' ? 'active-view' : ''}" data-view="loan">
+        <div class="s-label">Loan</div>
+        <div class="s-val loan" title="₹${fmt(loanOpenTotal)}">₹${fmtCompact(loanOpenTotal)}</div>
+      </button>
+    </div>
+  `;
+
+  let donutSection = '';
+  if(analysisView === 'spent'){
+    const segments = buildSegments(groupByCategoryOrDesc(outEntries), i => categoryColor(i));
+    donutSection = segments.length ? renderRadialBlock(segments, 'Spent', 'Spending progress', 'By category') : '<div class="empty">No expenses logged yet.</div>';
+  } else if(analysisView === 'received'){
+    const segments = buildSegments(groupByCategoryOrDesc(inEntries), i => categoryColor(i));
+    donutSection = segments.length ? renderRadialBlock(segments, 'Received', 'Income progress', 'By category') : '<div class="empty">No income logged yet.</div>';
+  } else {
+    // Loan view: net position per person (owed to you vs you owe), sized by
+    // the absolute open amount, colored green/red to match the direction.
+    const net = {};
+    activeLoans.forEach(l=>{
+      net[l.person] = (net[l.person] || 0) + (l.type === 'lend' ? l.remaining : -l.remaining);
+    });
+    const pairs = Object.entries(net)
+      .filter(([,v]) => Math.abs(v) > 0.004)
+      .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1]))
+      .map(([name, v]) => [name, Math.abs(v)]);
+    const segments = buildSegments(pairs, (i, name) => (net[name] > 0 ? '#22d46b' : '#ff4d4d'));
+    donutSection = segments.length ? renderRadialBlock(segments, 'Loan', 'Loan progress', 'By person') : '<div class="empty">No open loans.</div>';
+  }
+
+  card.innerHTML = statsHtml + donutSection;
+
+  card.querySelectorAll('.stat-box').forEach(btn=>{
+    btn.addEventListener('click', ()=> setAnalysisView(btn.dataset.view));
+  });
+
+  const donutBtn = document.getElementById('analysisDonutBtn');
+  const detailsBtn = document.getElementById('analysisDetailsToggle');
+  if(donutBtn) donutBtn.addEventListener('click', toggleAnalysisDetails);
+  if(detailsBtn) detailsBtn.addEventListener('click', toggleAnalysisDetails);
+}
+
+/* ---------- Loans ---------- */
+function renderLoans(){
+  const card = document.getElementById('loansCard');
+  // Filters out settled loans (remaining <= 0)
+  const active = state.loans.filter(l => l.remaining > 0.004);
+  if(active.length === 0){
+    card.innerHTML = '<div class="empty">No open borrows or loans.</div>';
+    return;
+  }
+  const owe = active.filter(l => l.type === 'borrow');
+  const owed = active.filter(l => l.type === 'lend');
+
+  const renderGroup = (title, items, cls) => {
+    if(items.length === 0) return '';
+    const rows = items.map(l => {
+      const isSettling = openSettleId === l.id;
+      return `
+        <div class="loan-item">
+          <div class="loan-top">
+            <div>
+              <div class="loan-person">${escapeHtml(l.person)}</div>
+              <div class="loan-sub">${l.note ? escapeHtml(l.note) + ' · ' : ''}${l.noCash ? 'No cash moved' : (BUCKETS[l.bucket]?.label || l.bucket)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="loan-amt ${cls}">₹${fmt(l.remaining)}</div>
+              <button type="button" class="settle-btn" data-loan-id="${l.id}">${isSettling ? 'Cancel' : 'Settle'}</button>
+            </div>
+          </div>
+          ${isSettling ? `
+            <div class="settle-form">
+              <input type="number" class="settle-amount" data-loan-id="${l.id}" placeholder="Amount" value="${l.remaining}" step="0.01">
+              <select class="settle-bucket" data-loan-id="${l.id}">${bucketOptionsHtml(l.bucket)}</select>
+              <button type="button" class="settle-confirm" data-loan-id="${l.id}">${l.type==='borrow' ? 'Pay' : 'Receive'}</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+    return `<div class="loan-group-label">${title}</div>${rows}`;
+  };
+
+  card.innerHTML = renderGroup('You Owe', owe, 'owe') + renderGroup('Owed To You', owed, 'owed');
+
+  card.querySelectorAll('.settle-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.dataset.loanId;
+      openSettleId = openSettleId === id ? null : id;
+      renderLoans();
+    });
+  });
+  card.querySelectorAll('.settle-confirm').forEach(btn=>{
+    btn.addEventListener('click', safeAsync(()=> settleLoan(btn.dataset.loanId)));
+  });
+}
+
+async function settleLoan(loanId){
+  const loanIndex = state.loans.findIndex(l => l.id === loanId);
+  if(loanIndex === -1) return;
+  const loan = state.loans[loanIndex];
+  
+  const amountInput = document.querySelector(`.settle-amount[data-loan-id="${loanId}"]`);
+  const bucketSelect = document.querySelector(`.settle-bucket[data-loan-id="${loanId}"]`);
+  let amt = parseFloat(amountInput.value);
+  if(!amt || amt <= 0) { amountInput.focus(); return; }
+  amt = Math.min(amt, loan.remaining);
+  const bucket = bucketSelect.value;
+
+  if(loan.type === 'borrow'){
+    state.balances[bucket] = (state.balances[bucket] ?? 0) - amt;
+  } else {
+    state.balances[bucket] = (state.balances[bucket] ?? 0) + amt;
+  }
+  
+  loan.remaining = Math.max(0, loan.remaining - amt);
+
+  state.history.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    type: 'loan_repay',
+    subtype: loan.type,
+    person: loan.person,
+    bucket,
+    total: amt,
+    ts: Date.now()
+  });
+
+  // Removes person/loan completely from memory array if fully repaid
+  if(loan.remaining <= 0.004) {
+    state.loans.splice(loanIndex, 1);
+  }
+
+  openSettleId = null;
+  pruneHistory();
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderLoans();
+  await saveState();
+}
+
+/* ---------- Mode & amount rows (IN/OUT) ---------- */
+function modeOptionsHtml(selected){
+  const modes = currentType === 'in' ? MODES_IN : MODES_OUT;
+  return modes.map(m => `<option value="${m}" ${m===selected?'selected':''}>${MODE_LABEL[m]}</option>`).join('');
+}
+
+function addModeRow(prefill){
+  rowSeq += 1;
+  const id = 'row-' + rowSeq;
+  const wrap = document.createElement('div');
+  wrap.className = 'mode-row';
+  wrap.dataset.rowId = id;
+  wrap.innerHTML = `
+    <div class="row-main">
+      <select class="row-mode">${modeOptionsHtml(prefill && prefill.mode)}</select>
+      <input type="number" class="row-amount" placeholder="0.00" inputmode="decimal" step="0.01" value="${prefill && prefill.amount ? prefill.amount : ''}">
+      <button type="button" class="row-del" title="Remove">✕</button>
+    </div>
+    <div class="row-other hidden">
+      <input type="text" class="row-other-label" placeholder="Payment method name">
+      <select class="row-other-bucket">${bucketOptionsHtml('cash')}</select>
+    </div>
+    <button type="button" class="calc-toggle-btn hidden">🧮 Change calculator</button>
+    <div class="row-cash-calc hidden">
+      <input type="number" class="row-given" placeholder="You gave" step="0.01">
+      <span class="calc-eq">−</span>
+      <input type="number" class="row-change" placeholder="Change back" step="0.01">
+      <span class="calc-eq">= amount</span>
+    </div>
+  `;
+  document.getElementById('modeRows').appendChild(wrap);
+
+  const modeSel = wrap.querySelector('.row-mode');
+  const otherBox = wrap.querySelector('.row-other');
+  const calcToggleBtn = wrap.querySelector('.calc-toggle-btn');
+  const calcBox = wrap.querySelector('.row-cash-calc');
+
+  function syncModeUI(){
+    const val = modeSel.value;
+    otherBox.classList.toggle('hidden', val !== 'other');
+    calcToggleBtn.classList.toggle('hidden', val !== 'cash');
+    if(val !== 'cash'){ calcBox.classList.add('hidden'); calcToggleBtn.textContent = '🧮 Change calculator'; }
+  }
+  syncModeUI();
+
+  modeSel.addEventListener('change', ()=>{ syncModeUI(); updateSplitTotal(); });
+  wrap.querySelector('.row-amount').addEventListener('input', updateSplitTotal);
+  wrap.querySelector('.row-del').addEventListener('click', ()=> removeModeRow(wrap));
+
+  calcToggleBtn.addEventListener('click', ()=>{
+    const willShow = calcBox.classList.contains('hidden');
+    calcBox.classList.toggle('hidden', !willShow);
+    calcToggleBtn.textContent = willShow ? 'Hide calculator' : '🧮 Change calculator';
+  });
+
+  function recomputeFromCalc(){
+    const given = parseFloat(wrap.querySelector('.row-given').value) || 0;
+    const change = parseFloat(wrap.querySelector('.row-change').value) || 0;
+    const amt = Math.max(0, given - change);
+    wrap.querySelector('.row-amount').value = amt ? amt.toFixed(2) : '';
+    updateSplitTotal();
+  }
+  wrap.querySelector('.row-given').addEventListener('input', recomputeFromCalc);
+  wrap.querySelector('.row-change').addEventListener('input', recomputeFromCalc);
+
+  updateRowDeleteState();
+  updateSplitTotal();
+}
+
+function removeModeRow(wrap){
+  const rows = document.getElementById('modeRows');
+  if(rows.children.length <= 1) return;
+  wrap.remove();
+  updateRowDeleteState();
+  updateSplitTotal();
+}
+
+function updateRowDeleteState(){
+  const rows = document.getElementById('modeRows');
+  const onlyOne = rows.children.length <= 1;
+  rows.querySelectorAll('.row-del').forEach(btn => btn.disabled = onlyOne);
+}
+
+function resetModeRows(){
+  document.getElementById('modeRows').innerHTML = '';
+  addModeRow();
+}
+
+function refreshModeSelects(){
+  document.querySelectorAll('.row-mode').forEach(sel=>{
+    const current = sel.value;
+    const modes = currentType === 'in' ? MODES_IN : MODES_OUT;
+    sel.innerHTML = modeOptionsHtml(modes.includes(current) ? current : undefined);
+  });
+}
+
+function updateSplitTotal(){
+  const rows = [...document.querySelectorAll('.mode-row')];
+  const total = rows.reduce((sum, r)=>{
+    const v = parseFloat(r.querySelector('.row-amount').value);
+    return sum + (isNaN(v) ? 0 : v);
+  }, 0);
+  const el = document.getElementById('splitTotal');
+  el.textContent = '₹' + fmt(total);
+  el.className = 'val ' + currentType;
+}
+
+/* ---------- Category chips (IN/OUT) ---------- */
+function renderChips(){
+  selectedCategory = null;
+  lastAutoFilledCategory = null;
+  const chipRow = document.getElementById('chipRow');
+  const cats = currentType === 'in' ? CATEGORIES_IN : CATEGORIES_OUT;
+  chipRow.innerHTML = cats.map(c => `<button type="button" class="chip" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('');
+  chipRow.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=> onChipClick(btn));
+  });
+  updateChipStates();
+}
+
+function onChipClick(btn){
+  const cat = btn.dataset.cat;
+  const descInput = document.getElementById('descInput');
+
+  if(selectedCategory === cat){
+    selectedCategory = null;
+    if(descInput.value.trim() === lastAutoFilledCategory){ descInput.value = ''; }
+    lastAutoFilledCategory = null;
+  } else {
+    const desc = descInput.value.trim();
+    if(desc === '' || desc === lastAutoFilledCategory){
+      descInput.value = cat;
+      lastAutoFilledCategory = cat;
+    }
+    selectedCategory = cat;
+  }
+  updateChipStates();
+}
+
+function updateChipStates(){
+  document.querySelectorAll('#chipRow .chip').forEach(btn=>{
+    const isActive = btn.dataset.cat === selectedCategory;
+    btn.classList.toggle('active', isActive);
+    btn.classList.remove('in','out');
+    if(isActive){ btn.classList.add(currentType); }
+  });
+}
+
+/* ---------- Paid by someone else (OUT only) ---------- */
+function renderPaidByChips(){
+  const row = document.getElementById('paidByChipRow');
+  row.innerHTML = PAIDBY_QUICK.map(p => `<button type="button" class="chip" data-p="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('');
+  row.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const personInput = document.getElementById('paidByPerson');
+      personInput.value = btn.dataset.p;
+      row.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+}
+
+function setPaidBy(mode){
+  paidByOther = mode === 'other';
+  document.getElementById('btnPaidMe').classList.toggle('active', !paidByOther);
+  document.getElementById('btnPaidOther').classList.toggle('active', paidByOther);
+  document.getElementById('paidByOtherFields').classList.toggle('hidden', !paidByOther);
+  document.getElementById('modeSection').classList.toggle('hidden', paidByOther);
+  if(!paidByOther){
+    document.getElementById('paidByPerson').value = '';
+    document.getElementById('paidByAmount').value = '';
+    document.querySelectorAll('#paidByChipRow .chip').forEach(b => b.classList.remove('active'));
+  }
+}
+
+/* ---------- Transfer ---------- */
+function renderTransferChips(){
+  selectedTransferTag = null;
+  const row = document.getElementById('transferChipRow');
+  row.innerHTML = TRANSFER_TAGS.map(t => `<button type="button" class="chip" data-cat="${escapeHtml(t.label)}">${escapeHtml(t.label)}</button>`).join('');
+  row.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const label = btn.dataset.cat;
+      const tag = TRANSFER_TAGS.find(t => t.label === label);
+      const descInput = document.getElementById('transferDesc');
+      if(selectedTransferTag === label){
+        selectedTransferTag = null;
+        if(descInput.value.trim() === label) descInput.value = '';
+      } else {
+        const desc = descInput.value.trim();
+        const wasAutoFilled = TRANSFER_TAGS.some(t => t.label === desc);
+        if(desc === '' || wasAutoFilled) descInput.value = label;
+        selectedTransferTag = label;
+        if(tag){
+          document.getElementById('transferFrom').value = tag.from;
+          document.getElementById('transferTo').value = tag.to;
+        }
+      }
+      updateTransferChipStates();
+    });
+  });
+  updateTransferChipStates();
+}
+
+function updateTransferChipStates(){
+  document.querySelectorAll('#transferChipRow .chip').forEach(btn=>{
+    const isActive = btn.dataset.cat === selectedTransferTag;
+    btn.classList.toggle('active', isActive);
+    btn.classList.toggle('transfer', isActive);
+  });
+}
+
+function populateTransferSelects(){
+  document.getElementById('transferFrom').innerHTML = bucketOptionsHtml('sbi');
+  document.getElementById('transferTo').innerHTML = bucketOptionsHtml('cash');
+}
+
+/* ---------- Loan ---------- */
+function populateLoanBucket(){
+  document.getElementById('loanBucket').innerHTML = bucketOptionsHtml('cash');
+}
+function setLoanType(t){
+  loanType = t;
+  document.getElementById('btnBorrow').classList.toggle('active', t==='borrow');
+  document.getElementById('btnLend').classList.toggle('active', t==='lend');
+  document.getElementById('loanBucketLabel').textContent = t === 'borrow' ? 'Money received into' : 'Money paid from';
+}
+
+/* ---------- Toggle ---------- */
+function positionBlob(){
+  const activeBtn = document.querySelector('.toggle button.active');
+  const toggle = document.querySelector('.toggle');
+  const blob = document.getElementById('blob');
+  if(!activeBtn) return;
+  const toggleRect = toggle.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  blob.style.left = (btnRect.left - toggleRect.left) + 'px';
+  blob.style.width = btnRect.width + 'px';
+}
+
+function setType(type){
+  if(editingId && editingType !== type){ cancelEdit(); }
+  currentType = type;
+  ['out','transfer','in','loan'].forEach(t=>{
+    document.getElementById('btn' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t===type);
+  });
+  const blob = document.getElementById('blob');
+  blob.className = 'blob c-' + type;
+  positionBlob();
+
+  const enterBtn = document.getElementById('enterBtn');
+  enterBtn.classList.remove('in','out','transfer','loan');
+  enterBtn.classList.add(type);
+  refreshEnterBtnLabel();
+
+  document.getElementById('inOutBlock').classList.toggle('hide', type !== 'out' && type !== 'in');
+  document.getElementById('transferBlock').classList.toggle('show', type === 'transfer');
+  document.getElementById('loanBlock').classList.toggle('show', type === 'loan');
+
+  if(type === 'in' || type === 'out'){
+    document.getElementById('lblFor').textContent = type==='in' ? 'For what (source)' : 'For what';
+    document.getElementById('descInput').placeholder = type==='in' ? 'e.g. salary, gift, refund' : 'e.g. groceries, tea, rent';
+    refreshModeSelects();
+    updateSplitTotal();
+    renderChips();
+    refreshDescSuggestions();
+  }
+
+  document.getElementById('paidBySection').classList.toggle('hidden', type !== 'out');
+  setPaidBy('me');
+}
+
+function refreshEnterBtnLabel(){
+  const enterBtn = document.getElementById('enterBtn');
+  if(!enterBtn) return;
+  if(editingId){
+    enterBtn.textContent = 'Save changes';
+    return;
+  }
+  enterBtn.textContent = currentType === 'transfer' ? 'Transfer' : (currentType === 'loan' ? 'Record' : 'Enter');
+}
+
+/* ---------- Description suggestions (repeat expenses) ---------- */
+function refreshDescSuggestions(){
+  const datalist = document.getElementById('descSuggestions');
+  if(!datalist) return;
+  const seen = new Set();
+  const options = [];
+  // most recent first, so recently-used descriptions surface before older ones
+  [...state.history].reverse().forEach(h=>{
+    if(h.type !== currentType) return;
+    const d = (h.desc || '').trim();
+    if(!d) return;
+    const key = d.toLowerCase();
+    if(seen.has(key)) return;
+    seen.add(key);
+    options.push(d);
+  });
+  datalist.innerHTML = options.slice(0, 40).map(d => `<option value="${escapeHtml(d)}"></option>`).join('');
+}
+
+/* ---------- Add entry ---------- */
+async function addEntry(){
+  if(currentType === 'transfer'){ await addTransfer(); return; }
+  if(currentType === 'loan'){ await addLoan(); return; }
+  if(currentType === 'out' && paidByOther){ await addPaidByOtherEntry(); return; }
+
+  const desc = document.getElementById('descInput').value.trim();
+  const rows = [...document.querySelectorAll('.mode-row')];
+
+  const breakdown = [];
+  for(const r of rows){
+    const mode = r.querySelector('.row-mode').value;
+    const amount = parseFloat(r.querySelector('.row-amount').value);
+    if(!amount || amount <= 0) continue;
+    if(mode === 'other'){
+      const customLabel = r.querySelector('.row-other-label').value.trim() || 'Other';
+      const bucket = r.querySelector('.row-other-bucket').value;
+      breakdown.push({ mode, bucket, amount, label: customLabel, mergeKey: 'other:' + customLabel });
+    } else {
+      breakdown.push({ mode, bucket: MODE_TO_BUCKET[mode], amount, label: MODE_LABEL[mode], mergeKey: mode });
+    }
+  }
+
+  if(breakdown.length === 0){
+    const firstInput = document.querySelector('.row-amount');
+    if(firstInput) firstInput.focus();
+    return;
+  }
+
+  const merged = {};
+  breakdown.forEach(b=>{
+    if(!merged[b.mergeKey]) merged[b.mergeKey] = { mode:b.mode, bucket:b.bucket, label:b.label, amount:0 };
+    merged[b.mergeKey].amount += b.amount;
+  });
+  const finalBreakdown = Object.values(merged);
+  const total = finalBreakdown.reduce((s,b)=>s+b.amount,0);
+
+  finalBreakdown.forEach(b=>{
+    const delta = currentType === 'in' ? b.amount : -b.amount;
+    state.balances[b.bucket] = (state.balances[b.bucket] ?? 0) + delta;
+  });
+
+  state.history.push({
+    id: editingId || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
+    type: currentType,
+    desc,
+    category: selectedCategory,
+    total,
+    breakdown: finalBreakdown,
+    ts: editingId ? editingTs : Date.now()
+  });
+
+  finishEditIfActive();
+  pruneHistory();
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderMonthly();
+  await saveState();
+
+  document.getElementById('descInput').value = '';
+  resetModeRows();
+  selectedCategory = null;
+  lastAutoFilledCategory = null;
+  updateChipStates();
+  refreshDescSuggestions();
+  document.getElementById('descInput').focus();
+}
+
+async function addPaidByOtherEntry(){
+  const desc = document.getElementById('descInput').value.trim();
+  const person = document.getElementById('paidByPerson').value.trim();
+  const amountInput = document.getElementById('paidByAmount');
+  const amount = parseFloat(amountInput.value);
+
+  if(!person){ document.getElementById('paidByPerson').focus(); return; }
+  if(!amount || amount <= 0){ amountInput.focus(); return; }
+
+  // Logged as an expense for your own tracking/analysis only. No balance is
+  // touched (since it wasn't your money), and no loan/debt record is created
+  // — this is just a note that someone else covered it.
+  const expenseId = editingId || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
+  const ts = editingId ? editingTs : Date.now();
+  state.history.push({
+    id: expenseId,
+    type: 'out',
+    desc,
+    category: selectedCategory,
+    total: amount,
+    breakdown: [],
+    paidBy: person,
+    ts
+  });
+
+  finishEditIfActive();
+  pruneHistory();
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderMonthly();
+  renderLoans();
+  await saveState();
+
+  document.getElementById('descInput').value = '';
+  selectedCategory = null;
+  lastAutoFilledCategory = null;
+  updateChipStates();
+  refreshDescSuggestions();
+  setPaidBy('me');
+  document.getElementById('descInput').focus();
+}
+
+async function addTransfer(){
+  const desc = document.getElementById('transferDesc').value.trim();
+  const from = document.getElementById('transferFrom').value;
+  const to = document.getElementById('transferTo').value;
+  const amountInput = document.getElementById('transferAmount');
+  const amount = parseFloat(amountInput.value);
+
+  if(from === to){ document.getElementById('transferTo').focus(); return; }
+  if(!amount || amount <= 0){ amountInput.focus(); return; }
+
+  state.balances[from] = (state.balances[from] ?? 0) - amount;
+  state.balances[to] = (state.balances[to] ?? 0) + amount;
+
+  state.history.push({
+    id: editingId || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
+    type: 'transfer',
+    desc,
+    category: selectedTransferTag,
+    from, to,
+    total: amount,
+    ts: editingId ? editingTs : Date.now()
+  });
+
+  finishEditIfActive();
+  pruneHistory();
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  await saveState();
+
+  document.getElementById('transferDesc').value = '';
+  amountInput.value = '';
+  selectedTransferTag = null;
+  updateTransferChipStates();
+  amountInput.focus();
+}
+
+async function addLoan(){
+  const person = document.getElementById('loanPerson').value.trim();
+  const note = document.getElementById('loanNote').value.trim();
+  const bucket = document.getElementById('loanBucket').value;
+  const amountInput = document.getElementById('loanAmount');
+  const amount = parseFloat(amountInput.value);
+
+  if(!person){ document.getElementById('loanPerson').focus(); return; }
+  if(!amount || amount <= 0){ amountInput.focus(); return; }
+
+  const delta = loanType === 'borrow' ? amount : -amount;
+  state.balances[bucket] = (state.balances[bucket] ?? 0) + delta;
+
+  // editingId (when set) is the history record's id, which is "<loanId>h" —
+  // strip that suffix to recover the original loan's own id so the same
+  // loan record gets updated in place instead of a duplicate being created.
+  const loanId = editingId ? editingId.replace(/h$/, '') : (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
+  const ts = editingId ? editingTs : Date.now();
+  state.loans.push({ id: loanId, type: loanType, person, note, bucket, amount, remaining: amount, ts });
+
+  state.history.push({
+    id: loanId + 'h',
+    type: 'loan',
+    subtype: loanType,
+    person, note, bucket,
+    total: amount,
+    ts
+  });
+
+  finishEditIfActive();
+  pruneHistory();
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderLoans();
+  await saveState();
+
+  document.getElementById('loanPerson').value = '';
+  document.getElementById('loanNote').value = '';
+  amountInput.value = '';
+  document.getElementById('loanPerson').focus();
+}
+
+// Reverses the balance effect of a history entry (used by both delete and
+// edit — editing removes the old effect, then re-applies whatever the
+// user resubmits).
+function reverseEntryEffects(item){
+  if(item.type === 'transfer'){
+    state.balances[item.from] = (state.balances[item.from] ?? 0) + item.total;
+    state.balances[item.to] = (state.balances[item.to] ?? 0) - item.total;
+  } else if(item.type === 'loan'){
+    if(!item.noCash && item.bucket){
+      const delta = item.subtype === 'borrow' ? -item.total : item.total;
+      state.balances[item.bucket] = (state.balances[item.bucket] ?? 0) + delta;
+    }
+  } else if(item.type === 'loan_repay'){
+    if(item.bucket){
+      const delta = item.subtype === 'borrow' ? item.total : -item.total;
+      state.balances[item.bucket] = (state.balances[item.bucket] ?? 0) + delta;
+    }
+  } else {
+    (item.breakdown || []).forEach(b=>{
+      const delta = item.type === 'in' ? -b.amount : b.amount;
+      state.balances[b.bucket] = (state.balances[b.bucket] ?? 0) + delta;
+    });
+  }
+}
+
+// Re-applies a history entry's balance effect — the inverse of
+// reverseEntryEffects — used when an in-progress edit is cancelled.
+function restoreEntryEffects(item){
+  if(item.type === 'transfer'){
+    state.balances[item.from] = (state.balances[item.from] ?? 0) - item.total;
+    state.balances[item.to] = (state.balances[item.to] ?? 0) + item.total;
+  } else if(item.type === 'loan'){
+    if(!item.noCash && item.bucket){
+      const delta = item.subtype === 'borrow' ? item.total : -item.total;
+      state.balances[item.bucket] = (state.balances[item.bucket] ?? 0) + delta;
+    }
+  } else {
+    (item.breakdown || []).forEach(b=>{
+      const delta = item.type === 'in' ? b.amount : -b.amount;
+      state.balances[b.bucket] = (state.balances[b.bucket] ?? 0) + delta;
+    });
+  }
+}
+
+// Removes a "loan" or "paid by other" entry's linked records (the matching
+// state.loans row, and for paidBy expenses the linked debt history row too).
+// Returns whatever was removed so it can be restored later if an edit is cancelled.
+function stripLinkedRecords(item){
+  const removed = { loan: null, linkedLoan: null, linkedHist: null };
+  if(item.type === 'loan'){
+    const loan = state.loans.find(l => l.id === item.id.replace(/h$/, ''));
+    if(loan){ removed.loan = loan; state.loans.splice(state.loans.indexOf(loan), 1); }
+  }
+  if(item.paidBy){
+    const linkedLoanId = item.id + 'L';
+    const loan = state.loans.find(l => l.id === linkedLoanId);
+    if(loan){ removed.linkedLoan = loan; state.loans.splice(state.loans.indexOf(loan), 1); }
+    const linkedHistIdx = state.history.findIndex(h => h.id === linkedLoanId + 'h');
+    if(linkedHistIdx !== -1){ removed.linkedHist = state.history[linkedHistIdx]; state.history.splice(linkedHistIdx, 1); }
+  }
+  return removed;
+}
+
+// Per-bucket balances as they stood at the end of a given date — computed by
+// starting from today's known-accurate balances and working backward,
+// undoing every entry that happened after that day. This stays exact even if
+// older entries have since been pruned, since only entries *after* the
+// target date are needed.
+function balancesAsOf(dateKey){
+  const endOfDay = new Date(dateKey + 'T23:59:59.999').getTime();
+  const laterEntries = state.history.filter(item => item.ts > endOfDay);
+
+  const realBalances = state.balances;
+  state.balances = { ...realBalances };
+  laterEntries.forEach(item => reverseEntryEffects(item));
+  const snapshot = state.balances;
+  state.balances = realBalances;
+
+  return snapshot;
+}
+
+function totalBalanceAsOf(dateKey){
+  return Object.values(balancesAsOf(dateKey)).reduce((s,v)=>s+v, 0);
+}
+
+async function deleteEntry(id){
+  const idx = state.history.findIndex(h => h.id === id);
+  if(idx === -1) return;
+  const item = state.history[idx];
+
+  reverseEntryEffects(item);
+  stripLinkedRecords(item);
+  state.history.splice(idx, 1);
+
+  // deleting the entry currently being edited cancels the edit outright
+  // (no restore — deletion is a deliberate, separate action from cancel)
+  if(editingId === id){
+    editingId = null; editingType = null; editingTs = null; editSnapshot = null;
+    refreshEnterBtnLabel();
+    document.getElementById('cancelEditBtn')?.classList.add('hidden');
+  }
+
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderMonthly();
+  renderLoans();
+  refreshDescSuggestions();
+  await saveState();
+}
+
+async function editEntry(id){
+  const idx = state.history.findIndex(h => h.id === id);
+  if(idx === -1) return;
+  const item = state.history[idx];
+  if(item.type === 'loan_repay') return; // settlement records aren't editable
+
+  // Cancel any edit already in progress before starting a new one, so its
+  // removed data gets restored rather than silently lost.
+  if(editingId && editingId !== id) await cancelEdit();
+
+  const itemCopy = JSON.parse(JSON.stringify(item));
+  reverseEntryEffects(item);
+  const linked = stripLinkedRecords(item);
+  state.history.splice(idx, 1);
+
+  editingId = id;
+  editingType = item.type;
+  editingTs = item.ts;
+  editSnapshot = { item: itemCopy, loan: linked.loan, linkedLoan: linked.linkedLoan, linkedHist: linked.linkedHist };
+
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderMonthly();
+  renderLoans();
+  await saveState();
+
+  if(itemCopy.type === 'transfer'){
+    setType('transfer');
+    document.getElementById('transferDesc').value = itemCopy.desc || '';
+    document.getElementById('transferFrom').value = itemCopy.from;
+    document.getElementById('transferTo').value = itemCopy.to;
+    document.getElementById('transferAmount').value = itemCopy.total;
+    document.getElementById('transferAmount').focus();
+  } else if(itemCopy.type === 'loan'){
+    setType('loan');
+    setLoanType(itemCopy.subtype);
+    document.getElementById('loanPerson').value = itemCopy.person || '';
+    document.getElementById('loanNote').value = itemCopy.note || '';
+    if(itemCopy.bucket) document.getElementById('loanBucket').value = itemCopy.bucket;
+    document.getElementById('loanAmount').value = itemCopy.total;
+    document.getElementById('loanAmount').focus();
+  } else if(itemCopy.paidBy){
+    setType('out');
+    setPaidBy('other');
+    document.getElementById('descInput').value = itemCopy.desc || '';
+    document.getElementById('paidByPerson').value = itemCopy.paidBy;
+    document.getElementById('paidByAmount').value = itemCopy.total;
+    if(itemCopy.category){ selectedCategory = itemCopy.category; updateChipStates(); }
+    document.getElementById('paidByAmount').focus();
+  } else {
+    setType(itemCopy.type);
+    document.getElementById('descInput').value = itemCopy.desc || '';
+    if(itemCopy.category){ selectedCategory = itemCopy.category; updateChipStates(); }
+    document.getElementById('modeRows').innerHTML = '';
+    const bd = itemCopy.breakdown || [];
+    if(bd.length === 0){
+      addModeRow();
+    } else {
+      bd.forEach(b => addModeRow({ mode: b.mode, amount: b.amount }));
+      [...document.querySelectorAll('.mode-row')].forEach((rowEl, i)=>{
+        const b = bd[i];
+        if(b && b.mode === 'other'){
+          rowEl.querySelector('.row-other-label').value = b.label || '';
+          rowEl.querySelector('.row-other-bucket').value = b.bucket;
+          rowEl.querySelector('.row-mode').dispatchEvent(new Event('change'));
+        }
+      });
+    }
+    updateSplitTotal();
+    document.getElementById('descInput').focus();
+  }
+
+  refreshEnterBtnLabel();
+  document.getElementById('cancelEditBtn')?.classList.remove('hidden');
+  document.querySelector('.form-card').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+async function cancelEdit(){
+  if(editingId && editSnapshot){
+    const { item, loan, linkedLoan, linkedHist } = editSnapshot;
+    restoreEntryEffects(item);
+    state.history.push(item);
+    if(loan) state.loans.push(loan);
+    if(linkedLoan) state.loans.push(linkedLoan);
+    if(linkedHist) state.history.push(linkedHist);
+  }
+
+  editingId = null;
+  editingType = null;
+  editingTs = null;
+  editSnapshot = null;
+
+  document.getElementById('descInput').value = '';
+  selectedCategory = null;
+  lastAutoFilledCategory = null;
+  updateChipStates();
+  resetModeRows();
+  setPaidBy('me');
+  document.getElementById('transferDesc').value = '';
+  document.getElementById('transferAmount').value = '';
+  document.getElementById('loanPerson').value = '';
+  document.getElementById('loanNote').value = '';
+  document.getElementById('loanAmount').value = '';
+
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderMonthly();
+  renderLoans();
+  refreshEnterBtnLabel();
+  document.getElementById('cancelEditBtn')?.classList.add('hidden');
+  await saveState();
+}
+
+/* ---------- Backup: export / import ---------- */
+let pendingImport = null;
+
+function setBackupMsg(text, kind){
+  const el = document.getElementById('backupMsg');
+  el.textContent = text || '';
+  el.className = 'backup-msg' + (kind ? ' ' + kind : '');
+}
+
+function exportBackup(){
+  const payload = {
+    app: 'expense-tracker',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { balances: state.balances, history: state.history, loans: state.loans }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  a.href = url;
+  a.download = 'expense-tracker-backup-' + stamp + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 1000);
+  setBackupMsg('Backup saved — check your Downloads folder.', 'ok');
+}
+
+// Accepts a backup file from this app (wrapped format) as well as the raw
+// saved state from older versions ({balances, history, loans}).
+function parseBackup(text){
+  let parsed;
+  try{ parsed = JSON.parse(text); }catch(e){ throw new Error('That file is not valid JSON.'); }
+  const d = (parsed && parsed.data) ? parsed.data : parsed;
+  if(!d || typeof d !== 'object' || !d.balances || typeof d.balances !== 'object'){
+    throw new Error('This does not look like an expense tracker backup.');
+  }
+  const balances = { ...DEFAULT_BALANCES };
+  Object.keys(d.balances).forEach(k=>{
+    const v = Number(d.balances[k]);
+    if(Number.isFinite(v)) balances[k] = v;
+  });
+  const history = (Array.isArray(d.history) ? d.history : [])
+    .filter(h => h && typeof h === 'object' && h.id && h.type && Number.isFinite(Number(h.total)) && Number.isFinite(Number(h.ts)));
+  const loans = (Array.isArray(d.loans) ? d.loans : [])
+    .filter(l => l && typeof l === 'object' && l.id);
+  return { balances, history, loans };
+}
+
+function handleImportFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      pendingImport = parseBackup(String(reader.result));
+      const total = Object.values(pendingImport.balances).reduce((s,v)=>s+v,0);
+      document.getElementById('importSummary').textContent =
+        `This backup has ${pendingImport.history.length} transactions, ${pendingImport.loans.length} loans and a total balance of ₹${fmt(total)}. Replacing will overwrite what is in the app right now.`;
+      document.getElementById('importConfirm').classList.remove('hidden');
+      setBackupMsg('');
+    }catch(err){
+      pendingImport = null;
+      document.getElementById('importConfirm').classList.add('hidden');
+      setBackupMsg(err.message, 'err');
+    }
+  };
+  reader.onerror = ()=> setBackupMsg('Could not read that file.', 'err');
+  reader.readAsText(file);
+}
+
+async function applyImport(){
+  if(!pendingImport) return;
+  finishEditIfActive();
+  state.balances = pendingImport.balances;
+  state.history = pendingImport.history;
+  state.loans = pendingImport.loans;
+  const count = state.history.length;
+  pendingImport = null;
+  document.getElementById('importConfirm').classList.add('hidden');
+  document.getElementById('importFile').value = '';
+
+  pruneHistory();
+  renderBalances();
+  renderHistory();
+  renderAnalysis();
+  renderMonthly();
+  renderLoans();
+  refreshDescSuggestions();
+  await saveState();
+  const kept = state.history.length;
+  setBackupMsg(kept === count
+    ? 'Backup restored.'
+    : `Backup restored. ${count - kept} entries older than 2 months were trimmed (balances are unaffected).`, 'ok');
+}
+
+function cancelImport(){
+  pendingImport = null;
+  document.getElementById('importConfirm').classList.add('hidden');
+  document.getElementById('importFile').value = '';
+  setBackupMsg('');
+}
+
+function finishEditIfActive(){
+  if(editingId){
+    editingId = null;
+    editingType = null;
+    editingTs = null;
+    editSnapshot = null;
+    refreshEnterBtnLabel();
+    document.getElementById('cancelEditBtn')?.classList.add('hidden');
+  }
+}
+
+document.getElementById('btnIn').addEventListener('click', ()=>setType('in'));
+document.getElementById('btnOut').addEventListener('click', ()=>setType('out'));
+document.getElementById('btnTransfer').addEventListener('click', ()=>setType('transfer'));
+document.getElementById('btnLoan').addEventListener('click', ()=>setType('loan'));
+document.getElementById('btnBorrow').addEventListener('click', ()=>setLoanType('borrow'));
+document.getElementById('btnLend').addEventListener('click', ()=>setLoanType('lend'));
+document.getElementById('btnPaidMe').addEventListener('click', ()=>setPaidBy('me'));
+document.getElementById('btnPaidOther').addEventListener('click', ()=>setPaidBy('other'));
+document.getElementById('enterBtn').addEventListener('click', safeAsync(addEntry));
+document.getElementById('cancelEditBtn').addEventListener('click', safeAsync(cancelEdit));
+document.getElementById('addModeBtn').addEventListener('click', ()=>addModeRow());
+document.getElementById('historyToggleBtn').addEventListener('click', ()=>{
+  if(historyDateFilter){
+    historyDateFilter = null;
+    document.getElementById('historyDateInput').value = '';
+  } else {
+    historyShowAll = !historyShowAll;
+  }
+  renderHistory();
+});
+document.getElementById('historyDateInput').addEventListener('change', (e)=>{
+  historyDateFilter = e.target.value || null;
+  renderHistory();
+});
+document.getElementById('exportBtn').addEventListener('click', safeAsync(exportBackup));
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e)=> handleImportFile(e.target.files[0]));
+document.getElementById('importReplaceBtn').addEventListener('click', safeAsync(applyImport));
+document.getElementById('importCancelBtn').addEventListener('click', cancelImport);
+window.addEventListener('resize', positionBlob);
+
+try{
+  resetModeRows();
+  populateTransferSelects();
+  renderTransferChips();
+  populateLoanBucket();
+  renderPaidByChips();
+  setLoanType('borrow');
+  setType('out');
+}catch(err){
+  console.error('Init error:', err);
+  setStatus('Something went wrong — your data is safe');
+}
+loadState();
+
+// Register service worker so the app keeps working offline once installed.
+// Silently no-ops if served from file:// or an unsupported context.
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
