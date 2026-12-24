@@ -413,6 +413,25 @@
   animation: iconHomePop 480ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
 
+.dock-icon-balance {
+  animation: iconBalancePop 500ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes iconBalancePop {
+  0% {
+    transform: translateY(2px) scale(0.86);
+  }
+  45% {
+    transform: translateY(-4px) scale(1.14) rotate(-6deg);
+  }
+  75% {
+    transform: translateY(1px) scale(0.98) rotate(3deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
 .dock-icon-analysis {
   animation: iconAnalysisSpin 540ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
@@ -687,6 +706,228 @@
 .bar-fill {
   transform-origin: left center;
   animation: barGrow 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Concentric layered infographic chart animations */
+@keyframes infographicDiscIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes infographicArcDraw {
+  from {
+    stroke-dasharray: 0 var(--arc-circ, 600);
+    opacity: 0.35;
+  }
+  to {
+    stroke-dasharray: var(--arc-len, 180) var(--arc-circ, 600);
+    opacity: 1;
+  }
+}
+
+@keyframes infographicBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes infographicLineDraw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes infographicCardIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes infographicHubIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.infographic-disc {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: infographicDiscIn 520ms cubic-bezier(0.22, 1.18, 0.36, 1) both;
+}
+
+.infographic-arc {
+  animation: infographicArcDraw 860ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    opacity 240ms ease,
+    filter 240ms ease;
+}
+
+.infographic-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: infographicBadgePop 460ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+  transition:
+    opacity 220ms ease,
+    transform 220ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.infographic-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: infographicLineDraw 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 220ms ease;
+}
+
+.infographic-card {
+  animation: infographicCardIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    opacity 220ms ease,
+    border-color 220ms ease;
+}
+
+.infographic-hub {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: infographicHubIn 580ms cubic-bezier(0.22, 1.22, 0.36, 1) both;
+}
+
+/* Click-to-reveal arrow + expense detail card animations */
+@keyframes infographicArrowDraw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes infographicHeadPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes infographicDetailReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--reveal-x, 0), var(--reveal-y, 12px), 0) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.infographic-arrow-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: infographicArrowDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.infographic-arrow-head {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: infographicHeadPop 260ms cubic-bezier(0.22, 1.35, 0.36, 1) 240ms both;
+}
+
+.infographic-detail-reveal {
+  animation: infographicDetailReveal 380ms cubic-bezier(0.22, 1.18, 0.36, 1) 210ms both;
+}
+
+/* Subtle pulsing ring affordance around badges before any ring is tapped */
+@keyframes badgeHintPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+.infographic-hint-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: badgeHintPulse 2.4s ease-out infinite;
+}
+
+/* Center hub click pop-up dialog spring animation */
+@keyframes centerPopupSpring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.86);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.infographic-popup-enter {
+  animation: centerPopupSpring 360ms cubic-bezier(0.22, 1.24, 0.36, 1) both;
 }
 
 /* Scroll-linked reveal blocks (always settle crisply) */

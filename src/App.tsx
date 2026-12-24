@@ -20,6 +20,7 @@ import { parseLaunchParams } from './utils/launchParams';
 import { loadLedgerState, saveLedgerState } from './utils/storage';
 import { Header } from './components/Header';
 import { BalancesBanner } from './components/BalancesBanner';
+import { HomeTodaySummary } from './components/HomeTodaySummary';
 import { EntryForm } from './components/EntryForm';
 import { AnalysisPanel } from './components/AnalysisPanel';
 import { BudgetsView } from './components/BudgetsView';
@@ -239,22 +240,15 @@ export default function App() {
         key={activeTab}
         className="animate-view-enter relative z-10 mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8"
       >
-        {/* Main menu: strictly minimal — ONLY Balance and Record Transaction */}
+        {/* Home view: compact today's spend + budget left window above Record transaction */}
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
-            <div className="lg:col-span-5">
-              <BalancesBanner
-                balances={state.balances}
-                owedToYou={loanSummary.owedToYou}
-                youOwe={loanSummary.youOwe}
-                onEditBalances={openBalancesModal}
-              />
-            </div>
-
-            <div
-              ref={formSectionRef}
-              className="scroll-mt-20 md:scroll-mt-24 lg:col-span-7"
-            >
+          <div className="mx-auto max-w-2xl space-y-4">
+            <HomeTodaySummary
+              history={state.history}
+              budgets={state.budgets}
+              onOpenBudgets={() => navigateTab('budgets')}
+            />
+            <div ref={formSectionRef} className="scroll-mt-20 md:scroll-mt-24">
               <EntryForm
                 categories={state.categories}
                 history={state.history}
@@ -266,6 +260,28 @@ export default function App() {
                 presetSignal={presetSignal}
               />
             </div>
+          </div>
+        )}
+
+        {/* Dedicated Balance view accessible from the menu bar */}
+        {activeTab === 'balance' && (
+          <div className="mx-auto max-w-2xl space-y-6">
+            <div className="px-1">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-[#1C1917] sm:text-3xl">
+                Balance
+              </h1>
+              <p className="mt-1 text-sm text-[#57534E]">
+                Available money across your accounts and net worth including loans.
+              </p>
+            </div>
+            <ScrollReveal>
+              <BalancesBanner
+                balances={state.balances}
+                owedToYou={loanSummary.owedToYou}
+                youOwe={loanSummary.youOwe}
+                onEditBalances={openBalancesModal}
+              />
+            </ScrollReveal>
           </div>
         )}
 

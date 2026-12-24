@@ -1,4 +1,4 @@
-import type { BudgetSettings, HistoryEntry } from '../types/ledger';
+import type { BudgetPeriod, BudgetSettings, HistoryEntry } from '../types/ledger';
 import { fmt, monthKey, round2, shiftMonthKey } from './ledgerLogic';
 
 export type BudgetStatusLevel = 'none' | 'ok' | 'warning' | 'over';
@@ -56,10 +56,25 @@ export interface UnusedBudgetCap {
   budget: number;
 }
 
+export interface CategoryBudgetStatus {
+  name: string;
+  period: BudgetPeriod;
+  budget: number;
+  spent: number;
+  monthSpent: number;
+  remaining: number;
+  count: number;
+  monthCount: number;
+  daysOverCount: number;
+  pctUsed: number;
+  status: BudgetStatusLevel;
+}
+
 export interface BudgetRowDraft {
   id: string;
   name: string;
   amount: string;
+  period?: BudgetPeriod;
 }
 
 export interface ParsedBudgetRows {
@@ -86,6 +101,7 @@ export interface SpendingInsights {
   budgetStatus: OverallBudgetStatus;
   dailyBudgetStatus: DailyBudgetStatus;
   categoryInsights: CategoryInsight[];
+  categoryBudgets: CategoryBudgetStatus[];
   unusedBudgetCaps: UnusedBudgetCap[];
   smallLeaks: CategoryInsight[];
   smallLeaksTotal: number;
@@ -120,6 +136,56 @@ function computeBudgetLevel(spent: number, limit: number | null): BudgetStatusLe
 
 function entryGroupKey(h: Extract<HistoryEntry, { type: 'in' | 'out' }>): string {
   return (h.category && h.category.trim()) || (h.desc && h.desc.trim()) || 'Uncategorized';
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Matches an expense entry to at most one saved budget name (never double-counting).
+ * Priority: exact category match -> exact description match -> whole-word match in category -> whole-word match in description.
+ */
+export function matchBudgetName(
+  entry: Extract<HistoryEntry, { type: 'in' | 'out' }>,
+  budgetNames: string[]
+): string | null {
+  if (budgetNames.length === 0) return null;
+  const cat = (entry.category ?? '').trim().toLowerCase();
+  const desc = (entry.desc ?? '').trim().toLowerCase();
+
+  const sorted = [...budgetNames]
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+
+  if (cat) {
+    const exactCat = sorted.find((name) => name.toLowerCase() === cat);
+    if (exactCat) return exactCat;
+  }
+
+  if (desc) {
+    const exactDesc = sorted.find((name) => name.toLowerCase() === desc);
+    if (exactDesc) return exactDesc;
+  }
+
+  if (cat) {
+    const wordCat = sorted.find((name) => {
+      const re = new RegExp(`\\b${escapeRegExp(name.toLowerCase())}\\b`, 'i');
+      return re.test(cat);
+    });
+    if (wordCat) return wordCat;
+  }
+
+  if (desc) {
+    const wordDesc = sorted.find((name) => {
+      const re = new RegExp(`\\b${escapeRegExp(name.toLowerCase())}\\b`, 'i');
+      return re.test(desc);
+    });
+    if (wordDesc) return wordDesc;
+  }
+
+  return null;
 }
 
 /**
@@ -184,6 +250,129 @@ export function computeSpendingInsights(
     prevMap.set(k, round2((prevMap.get(k) ?? 0) + h.total));
   }
 
+  // Normalize active category budgets so lookup is case-insensitive and period-aware
+  const rawPeriods = budgets.categoryPeriods ?? {};
+  const periodByLower = new Map<string, BudgetPeriod>();
+  for (const [k, v] of Object.entries(rawPeriods)) {
+    if (v === 'daily' || v === 'monthly') {
+      periodByLower.set(k.trim().toLowerCase(), v);
+    }
+  }
+
+  const activeBudgetEntries = Object.entries(budgets.categories)
+    .filter(([name, limit]) => name.trim().length > 0 && typeof limit === 'number' && limit > 0)
+    .map(([name, limit]) => {
+      const trimmed = name.trim();
+      const period: BudgetPeriod = periodByLower.get(trimmed.toLowerCase()) ?? 'monthly';
+      return { name: trimmed, limit: round2(limit), period };
+    });
+  const activeBudgetNames = activeBudgetEntries.map((b) => b.name);
+  const budgetByLower = new Map<string, { name: string; limit: number; period: BudgetPeriod }>();
+  for (const b of activeBudgetEntries) {
+    budgetByLower.set(b.name.toLowerCase(), b);
+  }
+
+  // Track exact spending deducted from each configured budget (at most one budget per expense)
+  // Monthly totals, today's local-day totals, and per-day totals stay strictly isolated per budget
+  const budgetSpentMap = new Map<string, { total: number; count: number }>();
+  const budgetTodayMap = new Map<string, { total: number; count: number }>();
+  const budgetByDayMap = new Map<string, Map<number, number>>();
+  for (const h of currOut) {
+    const matched = matchBudgetName(h, activeBudgetNames);
+    if (!matched) continue;
+    const prev = budgetSpentMap.get(matched);
+    if (prev) {
+      prev.total = round2(prev.total + h.total);
+      prev.count += 1;
+    } else {
+      budgetSpentMap.set(matched, { total: round2(h.total), count: 1 });
+    }
+
+    const day = new Date(h.ts).getDate();
+    let dayMap = budgetByDayMap.get(matched);
+    if (!dayMap) {
+      dayMap = new Map<number, number>();
+      budgetByDayMap.set(matched, dayMap);
+    }
+    dayMap.set(day, round2((dayMap.get(day) ?? 0) + h.total));
+
+    if (isCurrentMonth && day === todayDate) {
+      const prevToday = budgetTodayMap.get(matched);
+      if (prevToday) {
+        prevToday.total = round2(prevToday.total + h.total);
+        prevToday.count += 1;
+      } else {
+        budgetTodayMap.set(matched, { total: round2(h.total), count: 1 });
+      }
+    }
+  }
+
+  const categoryBudgets: CategoryBudgetStatus[] = activeBudgetEntries
+    .map((b) => {
+      const monthAgg = budgetSpentMap.get(b.name);
+      const monthSpent = monthAgg ? monthAgg.total : 0;
+      const monthCount = monthAgg ? monthAgg.count : 0;
+
+      const dayMap = budgetByDayMap.get(b.name);
+      let daysOverCount = 0;
+      if (b.period === 'daily' && dayMap) {
+        for (const dayTotal of dayMap.values()) {
+          if (dayTotal > b.limit + 0.004) daysOverCount += 1;
+        }
+      }
+
+      if (b.period === 'daily') {
+        const todayAgg = budgetTodayMap.get(b.name);
+        const spent = isCurrentMonth ? (todayAgg ? todayAgg.total : 0) : monthSpent;
+        const count = isCurrentMonth ? (todayAgg ? todayAgg.count : 0) : monthCount;
+        const remaining = isCurrentMonth ? round2(b.limit - spent) : round2(b.limit * daysInMonth - monthSpent);
+        const pctUsed = isCurrentMonth
+          ? (spent / b.limit) * 100
+          : b.limit * daysInMonth > 0
+            ? (monthSpent / (b.limit * daysInMonth)) * 100
+            : 0;
+        const status: BudgetStatusLevel = isCurrentMonth
+          ? computeBudgetLevel(spent, b.limit)
+          : daysOverCount > 0
+            ? 'over'
+            : 'ok';
+        return {
+          name: b.name,
+          period: 'daily' as const,
+          budget: b.limit,
+          spent,
+          monthSpent,
+          remaining,
+          count,
+          monthCount,
+          daysOverCount,
+          pctUsed,
+          status,
+        };
+      }
+
+      const remaining = round2(b.limit - monthSpent);
+      const pctUsed = (monthSpent / b.limit) * 100;
+      const status = computeBudgetLevel(monthSpent, b.limit);
+      return {
+        name: b.name,
+        period: 'monthly' as const,
+        budget: b.limit,
+        spent: monthSpent,
+        monthSpent,
+        remaining,
+        count: monthCount,
+        monthCount,
+        daysOverCount: 0,
+        pctUsed,
+        status,
+      };
+    })
+    .sort((a, b) => {
+      if (b.pctUsed !== a.pctUsed) return b.pctUsed - a.pctUsed;
+      return b.budget - a.budget;
+    });
+
   // Build insights for every category with spend this month (never hiding small items)
   const categoryInsights: CategoryInsight[] = [...currMap.entries()]
     .map(([name, curr]) => {
@@ -193,10 +382,15 @@ export function computeSpendingInsights(
       const sharePct = totalSpent > 0 ? (curr.total / totalSpent) * 100 : 0;
       const avgPerTx = round2(curr.total / curr.count);
 
-      const rawBudget = budgets.categories[name];
-      const budget = typeof rawBudget === 'number' && rawBudget > 0 ? round2(rawBudget) : null;
-      const budgetUsedPct = budget ? (curr.total / budget) * 100 : null;
-      const budgetStatus = computeBudgetLevel(curr.total, budget);
+      const matchedBudget = budgetByLower.get(name.toLowerCase()) ?? null;
+      const budget = matchedBudget
+        ? matchedBudget.period === 'daily'
+          ? round2(matchedBudget.limit * daysInMonth)
+          : matchedBudget.limit
+        : null;
+      const budgetUsedBase = matchedBudget ? (budgetSpentMap.get(matchedBudget.name)?.total ?? curr.total) : curr.total;
+      const budgetUsedPct = budget ? (budgetUsedBase / budget) * 100 : null;
+      const budgetStatus = computeBudgetLevel(budgetUsedBase, budget);
 
       const isSpike =
         delta > 0 &&
@@ -345,16 +539,33 @@ export function computeSpendingInsights(
     });
   }
 
-  // Category over-budget alert
-  const overCat = categoryInsights.find((c) => c.budgetStatus === 'over');
-  if (overCat && overCat.budget !== null) {
-    const overBy = round2(overCat.total - overCat.budget);
-    recommendations.push({
-      id: `cat-over-${overCat.name}`,
-      tone: 'danger',
-      title: `${overCat.name} passed its ₹${fmt(overCat.budget)} cap`,
-      detail: `Spent ₹${fmt(overCat.total)} (+₹${fmt(overBy)} over). Shift focus to lower-cost options here until next month.`,
-    });
+  // Category over-budget alert (uses matched budget totals so "food" / "Food delivery" & daily caps alert accurately)
+  const overCat = categoryBudgets.find((c) => c.status === 'over');
+  if (overCat) {
+    if (overCat.period === 'daily' && isCurrentMonth) {
+      const overBy = round2(overCat.spent - overCat.budget);
+      recommendations.push({
+        id: `cat-over-${overCat.name}`,
+        tone: 'danger',
+        title: `${overCat.name} passed its ₹${fmt(overCat.budget)}/day cap today`,
+        detail: `Spent ₹${fmt(overCat.spent)} on ${overCat.name} today (+₹${fmt(overBy)} over). Only ${overCat.name} expenses count toward this limit.`,
+      });
+    } else if (overCat.period === 'daily') {
+      recommendations.push({
+        id: `cat-over-${overCat.name}`,
+        tone: 'warn',
+        title: `${overCat.name} passed ₹${fmt(overCat.budget)}/day on ${overCat.daysOverCount} ${overCat.daysOverCount === 1 ? 'day' : 'days'}`,
+        detail: `Total ${overCat.name} spend this month: ₹${fmt(overCat.monthSpent)}.`,
+      });
+    } else {
+      const overBy = round2(overCat.spent - overCat.budget);
+      recommendations.push({
+        id: `cat-over-${overCat.name}`,
+        tone: 'danger',
+        title: `${overCat.name} passed its ₹${fmt(overCat.budget)} cap`,
+        detail: `Spent ₹${fmt(overCat.spent)} (+₹${fmt(overBy)} over). Shift focus to lower-cost options here until next month.`,
+      });
+    }
   }
 
   // Biggest month-over-month spike
@@ -476,13 +687,9 @@ export function computeSpendingInsights(
     });
   }
 
-  const spentCategoryNames = new Set(categoryInsights.map((c) => c.name));
-  const unusedBudgetCaps: UnusedBudgetCap[] = Object.entries(budgets.categories)
-    .filter(([name, limit]) => {
-      const trimmed = name.trim();
-      return trimmed.length > 0 && typeof limit === 'number' && limit > 0 && !spentCategoryNames.has(trimmed);
-    })
-    .map(([name, limit]) => ({ name: name.trim(), budget: round2(limit) }))
+  const unusedBudgetCaps: UnusedBudgetCap[] = categoryBudgets
+    .filter((b) => b.monthSpent === 0)
+    .map((b) => ({ name: b.name, budget: b.budget }))
     .sort((a, b) => b.budget - a.budget);
 
   return {
@@ -503,6 +710,7 @@ export function computeSpendingInsights(
     budgetStatus,
     dailyBudgetStatus,
     categoryInsights,
+    categoryBudgets,
     unusedBudgetCaps,
     smallLeaks,
     smallLeaksTotal,
@@ -528,6 +736,7 @@ export function parseBudgetRows(
     Number.isFinite(parsedDaily) && parsedDaily > 0 ? parsedDaily : null;
 
   const categories: Record<string, number> = {};
+  const categoryPeriods: Record<string, BudgetPeriod> = {};
   const seen = new Set<string>();
   const duplicates = new Set<string>();
   const missingAmountNames: string[] = [];
@@ -557,10 +766,18 @@ export function parseBudgetRows(
     }
 
     categories[name] = parsed;
+    if (row.period === 'daily') {
+      categoryPeriods[name] = 'daily';
+    }
   }
 
+  const settings: BudgetSettings =
+    Object.keys(categoryPeriods).length > 0
+      ? { monthlyLimit, dailyLimit, categories, categoryPeriods }
+      : { monthlyLimit, dailyLimit, categories };
+
   return {
-    settings: { monthlyLimit, dailyLimit, categories },
+    settings,
     duplicateNames: [...duplicates],
     missingAmountNames,
   };

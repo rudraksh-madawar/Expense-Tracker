@@ -1,6 +1,6 @@
 import type { EntryType, NavTab } from '../types/ledger';
 
-const VALID_TABS: readonly NavTab[] = ['overview', 'analysis', 'budgets', 'loans', 'history', 'backup'];
+const VALID_TABS: readonly NavTab[] = ['overview', 'balance', 'analysis', 'budgets', 'loans', 'history', 'backup'];
 const VALID_ENTRY_TYPES: readonly EntryType[] = ['out', 'transfer', 'in', 'loan'];
 
 export interface LaunchIntent {

@@ -220,3 +220,85 @@ test('computeSpendingInsights tracks daily budget and derives monthly target whe
   assert.equal(both.dailyBudgetStatus.status, 'warning'); // 240 / 300 = 80%
   assert.ok(both.recommendations.some((r) => r.id === 'daily-warn'));
 });
+
+test('computeSpendingInsights subtracts matching spends case-insensitively and by description without double-counting', () => {
+  const nowTs = new Date('2026-12-15T15:00:00').getTime();
+  const history: HistoryEntry[] = [
+    makeOut('f1', 'Lunch', 'food', 300, '2026-12-05T12:00:00'),
+    makeOut('f2', 'Food delivery', null, 250, '2026-12-06T13:00:00'),
+    makeOut('f3', 'Burger', 'Fast Food', 150, '2026-12-07T19:00:00'),
+    makeOut('f4', 'Food & snacks', 'Food', 100, '2026-12-08T15:00:00'),
+    makeOut('t1', 'Bus ticket', 'Travel', 200, '2026-12-09T09:00:00'),
+  ];
+
+  const insights = computeSpendingInsights(
+    history,
+    '2026-12',
+    { monthlyLimit: 5000, categories: { Food: 2000, Gym: 1000 } },
+    nowTs
+  );
+
+  const foodBudget = insights.categoryBudgets.find((b) => b.name === 'Food')!;
+  assert.equal(foodBudget.budget, 2000);
+  assert.equal(foodBudget.spent, 800);
+  assert.equal(foodBudget.remaining, 1200);
+  assert.equal(foodBudget.count, 4);
+  assert.equal(foodBudget.pctUsed, 40);
+  assert.equal(foodBudget.status, 'ok');
+
+  const gymBudget = insights.categoryBudgets.find((b) => b.name === 'Gym')!;
+  assert.equal(gymBudget.spent, 0);
+  assert.equal(gymBudget.remaining, 1000);
+  assert.deepEqual(insights.unusedBudgetCaps, [{ name: 'Gym', budget: 1000 }]);
+});
+
+test('per-category daily budget isolates only matching category spends for today and persists period', () => {
+  const nowTs = new Date('2026-12-24T18:00:00').getTime();
+  const history: HistoryEntry[] = [
+    // Today's Food spends (₹60 + ₹40 = ₹100 out of ₹150/day)
+    makeOut('f-today-1', 'Breakfast', 'food', 60, '2026-12-24T09:00:00'),
+    makeOut('f-today-2', 'Food delivery', null, 40, '2026-12-24T13:00:00'),
+    // Today's NON-Food expenses — must NOT be subtracted from Food daily budget
+    makeOut('t-today', 'Cab ride', 'Travel', 500, '2026-12-24T11:00:00'),
+    makeOut('s-today', 'T-shirt', 'Shopping', 900, '2026-12-24T14:00:00'),
+    // Yesterday's Food spend — exceeded yesterday, must NOT reduce today's ₹150
+    makeOut('f-yest', 'Dinner', 'Food', 220, '2026-12-23T20:00:00'),
+  ];
+
+  const parsedDraft = parseBudgetRows('', [
+    { id: '1', name: 'Food', amount: '150', period: 'daily' },
+    { id: '2', name: 'Travel', amount: '2000', period: 'monthly' },
+  ]);
+  assert.deepEqual(parsedDraft.settings.categoryPeriods, { Food: 'daily' });
+
+  const backupJson = JSON.stringify({
+    app: 'expense-tracker',
+    version: 2,
+    data: {
+      balances: { sbi: 5000 },
+      history,
+      loans: [],
+      budgets: parsedDraft.settings,
+    },
+  });
+  const restored = parseBackup(backupJson);
+  assert.deepEqual(restored.budgets?.categoryPeriods, { Food: 'daily' });
+
+  const insights = computeSpendingInsights(history, '2026-12', restored.budgets, nowTs);
+  const foodDaily = insights.categoryBudgets.find((b) => b.name === 'Food')!;
+  assert.equal(foodDaily.period, 'daily');
+  assert.equal(foodDaily.budget, 150);
+  assert.equal(foodDaily.spent, 100);
+  assert.equal(foodDaily.remaining, 50);
+  assert.equal(foodDaily.count, 2);
+  assert.equal(foodDaily.monthSpent, 320);
+  assert.equal(foodDaily.daysOverCount, 1);
+  assert.equal(foodDaily.status, 'ok');
+
+  const travelMonthly = insights.categoryBudgets.find((b) => b.name === 'Travel')!;
+  assert.equal(travelMonthly.period, 'monthly');
+  assert.equal(travelMonthly.spent, 500);
+  assert.equal(travelMonthly.remaining, 1500);
+});
+
+

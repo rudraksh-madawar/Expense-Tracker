@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
-import type { BudgetSettings } from '../types/ledger';
+import type { BudgetPeriod, BudgetSettings } from '../types/ledger';
 import { fmt, fmtCompact, monthLabelFromKey, round2 } from '../utils/ledgerLogic';
 import {
   getUnusedBudgetCategories,
@@ -55,28 +55,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
     [allCategoryOptions, budgetRows]
   );
 
-  const categoryBudgetItems = useMemo(() => {
-    const active = insights.categoryInsights
-      .filter((c) => c.budget !== null)
-      .map((c) => ({
-        name: c.name,
-        spent: c.total,
-        budget: c.budget as number,
-        pctUsed: c.budgetUsedPct ?? 0,
-        status: c.budgetStatus,
-      }))
-      .sort((a, b) => b.pctUsed - a.pctUsed);
-
-    const unused = insights.unusedBudgetCaps.map((u) => ({
-      name: u.name,
-      spent: 0,
-      budget: u.budget,
-      pctUsed: 0,
-      status: 'ok' as const,
-    }));
-
-    return [...active, ...unused];
-  }, [insights.categoryInsights, insights.unusedBudgetCaps]);
+  const categoryBudgetItems = insights.categoryBudgets;
 
   const hasAnyBudget =
     insights.budgetStatus.limit !== null ||
@@ -101,11 +80,12 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
         id: nextRowId(rowSeqRef),
         name,
         amount: String(round2(val)),
+        period: budgets.categoryPeriods?.[name] ?? 'monthly',
       }));
 
     if (existingRows.length === 0) {
       // Seed one blank row so adding multiple options starts ready to type
-      existingRows.push({ id: nextRowId(rowSeqRef), name: '', amount: '' });
+      existingRows.push({ id: nextRowId(rowSeqRef), name: '', amount: '', period: 'monthly' });
     }
 
     setBudgetRows(existingRows);
@@ -128,13 +108,16 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
         return [{ ...prev[0], name: presetName }];
       }
       pendingFocusRef.current = { id, field: presetName ? 'amount' : 'name' };
-      return [...prev, { id, name: presetName, amount: '' }];
+      return [...prev, { id, name: presetName, amount: '', period: 'monthly' }];
     });
     setFormError(null);
     focusPendingInput();
   };
 
-  const handleUpdateRow = (id: string, patch: Partial<Pick<BudgetRowDraft, 'name' | 'amount'>>) => {
+  const handleUpdateRow = (
+    id: string,
+    patch: Partial<Pick<BudgetRowDraft, 'name' | 'amount' | 'period'>>
+  ) => {
     setBudgetRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
     if (formError) setFormError(null);
   };
@@ -343,58 +326,96 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                   No category budgets added yet. Tap Add budget or pick categories below.
                 </p>
               ) : (
-                <div className="space-y-2.5">
-                  {budgetRows.map((row, idx) => (
-                    <div
-                      key={row.id}
-                      className="flex flex-col gap-2 sm:flex-row sm:items-center"
-                    >
-                      <input
-                        ref={(el) => {
-                          inputRefs.current[`${row.id}:name`] = el;
-                        }}
-                        type="text"
-                        list="budget-category-options"
-                        autoCapitalize="words"
-                        enterKeyHint="next"
-                        aria-label={`Budget name ${idx + 1}`}
-                        placeholder="Category or name (e.g. Food, Gym)"
-                        value={row.name}
-                        onChange={(e) => handleUpdateRow(row.id, { name: e.target.value })}
-                        className="glass-input h-11 w-full shrink-0 rounded-xl px-3 text-sm text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:w-auto sm:min-w-0 sm:flex-1"
-                      />
-                      <div className="flex items-center gap-2 sm:w-48 sm:shrink-0">
-                        <div className="relative flex-1">
-                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#78716C]">
-                            ₹
-                          </span>
+                <div className="space-y-3">
+                  {budgetRows.map((row, idx) => {
+                    const rowPeriod: BudgetPeriod = row.period ?? 'monthly';
+                    const parsedRowAmt = round2(Number.parseFloat(row.amount));
+                    const hasRowAmt = Number.isFinite(parsedRowAmt) && parsedRowAmt > 0;
+                    const labelName = row.name.trim() || 'this category';
+
+                    return (
+                      <div key={row.id} className="space-y-1.5">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                           <input
                             ref={(el) => {
-                              inputRefs.current[`${row.id}:amount`] = el;
+                              inputRefs.current[`${row.id}:name`] = el;
                             }}
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            inputMode="decimal"
-                            enterKeyHint="done"
-                            aria-label={`Budget amount ${idx + 1}`}
-                            placeholder="Monthly cap"
-                            value={row.amount}
-                            onChange={(e) => handleUpdateRow(row.id, { amount: e.target.value })}
-                            className="glass-input h-11 w-full rounded-xl pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-sm"
+                            type="text"
+                            list="budget-category-options"
+                            autoCapitalize="words"
+                            enterKeyHint="next"
+                            aria-label={`Budget name ${idx + 1}`}
+                            placeholder="Category or name (e.g. Food, Gym)"
+                            value={row.name}
+                            onChange={(e) => handleUpdateRow(row.id, { name: e.target.value })}
+                            className="glass-input h-11 w-full shrink-0 rounded-xl px-3 text-sm text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:w-auto sm:min-w-0 sm:flex-1"
                           />
+                          <div className="flex items-center gap-2 sm:shrink-0">
+                            <div className="relative flex-1 sm:w-32 sm:flex-none">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#78716C]">
+                                ₹
+                              </span>
+                              <input
+                                ref={(el) => {
+                                  inputRefs.current[`${row.id}:amount`] = el;
+                                }}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                inputMode="decimal"
+                                enterKeyHint="done"
+                                aria-label={`Budget amount ${idx + 1}`}
+                                placeholder={rowPeriod === 'daily' ? 'Per day' : 'Per month'}
+                                value={row.amount}
+                                onChange={(e) => handleUpdateRow(row.id, { amount: e.target.value })}
+                                className="glass-input h-11 w-full rounded-xl pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-sm"
+                              />
+                            </div>
+                            <div
+                              role="group"
+                              aria-label={`Budget period ${idx + 1}`}
+                              className="glass-segment flex h-11 shrink-0 items-center rounded-xl p-0.5 sm:h-9"
+                            >
+                              {(['daily', 'monthly'] as const).map((period) => {
+                                const selected = rowPeriod === period;
+                                return (
+                                  <button
+                                    key={period}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => handleUpdateRow(row.id, { period })}
+                                    className={`h-full rounded-[9px] px-2.5 text-[11px] font-medium transition-all whitespace-nowrap ${
+                                      selected
+                                        ? 'bg-white/92 text-[#1C1917] shadow-[0_1px_4px_rgba(28,25,23,0.1)]'
+                                        : 'text-[#57534E] hover:text-[#1C1917]'
+                                    }`}
+                                  >
+                                    {period === 'daily' ? 'Day' : 'Mo'}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRow(row.id)}
+                              aria-label={`Remove budget ${row.name.trim() || idx + 1}`}
+                              className="glass-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#57534E] hover:text-rose-700 active:scale-[0.98] sm:h-9 sm:w-9"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveRow(row.id)}
-                          aria-label={`Remove budget ${row.name.trim() || idx + 1}`}
-                          className="glass-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#57534E] hover:text-rose-700 active:scale-[0.98] sm:h-9 sm:w-9"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        {rowPeriod === 'daily' && (
+                          <p className="pl-1 text-[11px] text-[#78716C] tabular-nums">
+                            Only {labelName} expenses count toward this daily limit
+                            {hasRowAmt
+                              ? ` · ≈ ₹${fmt(round2(parsedRowAmt * insights.daysInMonth))}/mo`
+                              : ''}
+                          </p>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -481,7 +502,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                 />
               </div>
               <span className="mt-1 block text-[11px] text-[#78716C] tabular-nums">
-                ₹{fmtCompact(insights.budgetStatus.spent)} of ₹{fmtCompact(insights.budgetStatus.limit)}
+                ₹{fmtCompact(insights.budgetStatus.limit)} − ₹{fmtCompact(insights.budgetStatus.spent)} spent
                 {insights.budgetStatus.derivedFromDaily && insights.dailyBudgetStatus.limit !== null
                   ? ` (₹${fmtCompact(insights.dailyBudgetStatus.limit)}/day × ${insights.daysInMonth})`
                   : ''}
@@ -530,8 +551,8 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                   />
                 </div>
                 <span className="mt-1 block text-[11px] text-[#78716C] tabular-nums">
-                  ₹{fmtCompact(insights.dailyBudgetStatus.todaySpent)} spent of ₹
-                  {fmtCompact(insights.dailyBudgetStatus.limit)}/day
+                  ₹{fmtCompact(insights.dailyBudgetStatus.limit)}/day − ₹
+                  {fmtCompact(insights.dailyBudgetStatus.todaySpent)} spent today
                 </span>
               </>
             ) : (
@@ -570,18 +591,20 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
         </div>
       </div>
 
-      {/* Category & custom budget progress */}
+      {/* Category & custom budget progress (subtracts matching spends directly from budget) */}
       {categoryBudgetItems.length > 0 && (
         <div className="border-t border-[#1C1917]/[0.07] px-5 py-4 sm:px-6">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-xs font-medium text-[#57534E]">
-              Category caps ({categoryBudgetItems.length})
+              Category budgets ({categoryBudgetItems.length})
             </h3>
-            <span className="text-[11px] text-[#78716C]">spent / cap</span>
+            <span className="text-[11px] text-[#78716C]">budget − spent = left</span>
           </div>
 
-          <ul className="mt-3 space-y-3">
+          <ul className="mt-3 space-y-3.5">
             {categoryBudgetItems.map((item) => {
+              const isDaily = item.period === 'daily';
+              const isPastDaily = isDaily && !insights.isCurrentMonth;
               const barWidth =
                 item.spent > 0 ? Math.min(100, Math.max(4, Math.round(item.pctUsed))) : 0;
               const barTone =
@@ -590,22 +613,32 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                   : item.status === 'warning'
                     ? 'bg-amber-500'
                     : 'bg-emerald-600';
-              const textTone =
+              const remainTone =
                 item.status === 'over'
                   ? 'text-rose-700'
                   : item.status === 'warning'
                     ? 'text-amber-700'
-                    : 'text-[#57534E]';
+                    : 'text-emerald-700';
 
               return (
                 <li key={item.name} className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-sm font-medium text-[#1C1917]">
-                      {item.name}
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <span className="truncate text-sm font-medium text-[#1C1917]">
+                        {item.name}
+                      </span>
+                      {isDaily && (
+                        <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-[#78716C]">
+                          Daily · {item.name} only
+                        </span>
+                      )}
                     </span>
-                    <span className="shrink-0 font-mono text-xs tabular-nums">
-                      <span className="font-semibold text-[#1C1917]">₹{fmt(item.spent)}</span>
-                      <span className="text-[#78716C]"> / ₹{fmt(item.budget)}</span>
+                    <span className={`shrink-0 font-mono text-sm font-semibold tabular-nums ${remainTone}`}>
+                      {isPastDaily
+                        ? `₹${fmt(item.budget)}/day`
+                        : item.remaining < 0
+                          ? `₹${fmt(Math.abs(item.remaining))} over${isDaily ? ' today' : ''}`
+                          : `₹${fmt(item.remaining)} left${isDaily ? ' today' : ''}`}
                     </span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-[#1C1917]/[0.07]">
@@ -617,14 +650,28 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
-                    <span className={textTone}>
-                      {item.spent === 0
-                        ? '₹0 spent so far'
-                        : item.status === 'over'
-                          ? `Over by ₹${fmt(round2(item.spent - item.budget))}`
-                          : `₹${fmt(round2(item.budget - item.spent))} remaining`}
+                    <span className="text-[#57534E]">
+                      {isPastDaily
+                        ? item.daysOverCount > 0
+                          ? `Over on ${item.daysOverCount} ${item.daysOverCount === 1 ? 'day' : 'days'} · ₹${fmt(item.monthSpent)} total`
+                          : `Within limit · ₹${fmt(item.monthSpent)} total`
+                        : isDaily
+                          ? `₹${fmt(item.budget)}/day − ₹${fmt(item.spent)} ${item.name} today${
+                              item.count > 0
+                                ? ` · ${item.count} ${item.count === 1 ? 'entry' : 'entries'}`
+                                : ''
+                            }`
+                          : `₹${fmt(item.budget)} − ₹${fmt(item.spent)} spent${
+                              item.count > 0
+                                ? ` · ${item.count} ${item.count === 1 ? 'entry' : 'entries'}`
+                                : ''
+                            }`}
                     </span>
-                    <span className={`font-mono ${textTone}`}>{Math.round(item.pctUsed)}%</span>
+                    <span className={`font-mono ${item.status === 'ok' ? 'text-[#57534E]' : remainTone}`}>
+                      {isPastDaily
+                        ? `${Math.round(item.pctUsed)}% mo`
+                        : `${Math.round(item.pctUsed)}% used`}
+                    </span>
                   </div>
                 </li>
               );

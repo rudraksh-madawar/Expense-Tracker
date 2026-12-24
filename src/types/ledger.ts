@@ -1,6 +1,6 @@
 export type EntryType = 'out' | 'transfer' | 'in' | 'loan';
 export type LoanSubtype = 'borrow' | 'lend';
-export type NavTab = 'overview' | 'analysis' | 'budgets' | 'loans' | 'history' | 'backup';
+export type NavTab = 'overview' | 'balance' | 'analysis' | 'budgets' | 'loans' | 'history' | 'backup';
 export type AnalysisView = 'spent' | 'received' | 'loan';
 export type LoanChartMode = 'net' | 'owed' | 'owe';
 
@@ -93,10 +93,13 @@ export interface CustomCategories {
   in: string[];
 }
 
+export type BudgetPeriod = 'monthly' | 'daily';
+
 export interface BudgetSettings {
   monthlyLimit: number | null;
   dailyLimit?: number | null;
   categories: Record<string, number>;
+  categoryPeriods?: Record<string, BudgetPeriod>;
 }
 
 export interface LedgerState {

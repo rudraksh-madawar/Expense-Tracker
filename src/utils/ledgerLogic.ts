@@ -1055,6 +1055,7 @@ export function parseBackup(text: string): LedgerState {
   let monthlyLimit: number | null = null;
   let dailyLimit: number | null = null;
   const budgetCategories: Record<string, number> = {};
+  const budgetCategoryPeriods: Record<string, 'monthly' | 'daily'> = {};
   if (rawData.budgets && typeof rawData.budgets === 'object') {
     const b = rawData.budgets as Record<string, unknown>;
     const rawLimit = Number(b.monthlyLimit);
@@ -1074,6 +1075,14 @@ export function parseBackup(text: string): LedgerState {
         }
       }
     }
+    if (b.categoryPeriods && typeof b.categoryPeriods === 'object') {
+      for (const [k, v] of Object.entries(b.categoryPeriods as Record<string, unknown>)) {
+        const name = k.trim();
+        if (name && budgetCategories[name] && v === 'daily') {
+          budgetCategoryPeriods[name] = 'daily';
+        }
+      }
+    }
   }
 
   return {
@@ -1082,6 +1091,14 @@ export function parseBackup(text: string): LedgerState {
     loans,
     monthlyArchive,
     categories,
-    budgets: { monthlyLimit, dailyLimit, categories: budgetCategories },
+    budgets:
+      Object.keys(budgetCategoryPeriods).length > 0
+        ? {
+            monthlyLimit,
+            dailyLimit,
+            categories: budgetCategories,
+            categoryPeriods: budgetCategoryPeriods,
+          }
+        : { monthlyLimit, dailyLimit, categories: budgetCategories },
   };
 }

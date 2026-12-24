@@ -4,6 +4,7 @@ import {
   Clock,
   Download,
   Handshake,
+  IndianRupee,
   LayoutGrid,
   PieChart,
   Plus,
@@ -25,10 +26,11 @@ interface HeaderProps {
   onSetMenuOpen: (open: boolean) => void;
 }
 
-type DockSlotId = 'overview' | 'analysis' | 'budgets' | 'loans' | 'menu';
+type DockSlotId = 'overview' | 'balance' | 'analysis' | 'budgets' | 'loans' | 'menu';
 
 const DOCK_ITEMS: Array<{ id: DockSlotId; label: string }> = [
   { id: 'overview', label: 'Home' },
+  { id: 'balance', label: 'Balance' },
   { id: 'analysis', label: 'Analysis' },
   { id: 'budgets', label: 'Budgets' },
   { id: 'loans', label: 'Loans' },
@@ -60,6 +62,39 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
             stroke="none"
           />
         )}
+      </svg>
+    );
+  }
+
+  if (id === 'balance') {
+    if (active) {
+      return (
+        <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.2" fill="currentColor" />
+          <path
+            d="M8.7 8.4h6.6M8.7 11.1h6.6M11.6 8.4c1.6 0 2.6.9 2.6 2.1s-1 2.2-2.6 2.2H8.8l4.5 4.2"
+            fill="none"
+            stroke="#F97316"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    }
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-[20px] w-[20px]"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9 8.5h6M9 11h6M11.6 8.5c1.5 0 2.4.8 2.4 2s-.9 2-2.4 2H9l4.2 3.9" />
       </svg>
     );
   }
@@ -341,7 +376,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* 100% transparent blurred floating pill navigation dock with iOS 26 Liquid Glass bob */}
       <div
-        className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 flex justify-center px-4"
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 flex justify-center px-3 sm:px-4"
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
         <nav
@@ -351,7 +386,7 @@ export const Header: React.FC<HeaderProps> = ({
           onPointerMove={handleDockPointerMove}
           onPointerUp={handleDockPointerEnd}
           onPointerCancel={handleDockPointerEnd}
-          className="glass-dock pointer-events-auto relative grid w-full max-w-[392px] sm:max-w-[432px] grid-cols-5 items-center rounded-full p-1.5 touch-pan-y select-none"
+          className="glass-dock pointer-events-auto relative grid w-full max-w-[400px] sm:max-w-[476px] grid-cols-6 items-center rounded-full p-1.5 touch-pan-y select-none"
         >
           {/* Sliding inset frosted pill bob that lifts into a clear magnifying lens while gliding/dragging */}
           <span
@@ -362,7 +397,7 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1.22,0.36,1)]'
             }`}
             style={{
-              width: 'calc((100% - 0.75rem) / 5)',
+              width: 'calc((100% - 0.75rem) / 6)',
               transform: `translate3d(${capsulePos * 100}%, 0, 0)`,
             }}
           >
@@ -381,13 +416,15 @@ export const Header: React.FC<HeaderProps> = ({
             const iconAnimClass = active
               ? item.id === 'overview'
                 ? 'dock-icon-home'
-                : item.id === 'analysis'
-                  ? 'dock-icon-analysis'
-                  : item.id === 'budgets'
-                    ? 'dock-icon-budgets'
-                    : item.id === 'loans'
-                      ? 'dock-icon-loans'
-                      : 'dock-icon-menu'
+                : item.id === 'balance'
+                  ? 'dock-icon-balance'
+                  : item.id === 'analysis'
+                    ? 'dock-icon-analysis'
+                    : item.id === 'budgets'
+                      ? 'dock-icon-budgets'
+                      : item.id === 'loans'
+                        ? 'dock-icon-loans'
+                        : 'dock-icon-menu'
               : '';
             const iconAnimKey = isMenu ? `menu-${menuOpen}` : `${item.id}-${active}`;
 
@@ -469,6 +506,13 @@ export const Header: React.FC<HeaderProps> = ({
 
             <div className="divide-y divide-[#1C1917]/[0.07] border-t border-[#1C1917]/[0.07]">
               {[
+                {
+                  id: 'balance' as const,
+                  title: 'Balance',
+                  subtitle: 'Available cash, bank accounts & net worth',
+                  icon: IndianRupee,
+                  accent: 'text-orange-600',
+                },
                 {
                   id: 'history' as const,
                   title: 'History',
