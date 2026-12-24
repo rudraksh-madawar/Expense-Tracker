@@ -52,7 +52,7 @@ export const BalancesBanner: React.FC<BalancesBannerProps> = ({
           <button
             type="button"
             onClick={onEditBalances}
-            className="inline-flex h-10 items-center gap-2 self-start rounded-lg border border-[#1C1917]/[0.1] bg-[#F7F5F0] px-3.5 text-xs font-medium text-[#44403C] transition-all hover:bg-[#EFECE5] hover:text-[#1C1917] active:scale-[0.97] sm:h-9"
+            className="glass-btn inline-flex h-10 items-center gap-2 self-start rounded-xl px-3.5 text-xs font-medium text-[#44403C] hover:text-[#1C1917] active:scale-[0.97] sm:h-9"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             Edit balances
@@ -85,7 +85,7 @@ export const BalancesBanner: React.FC<BalancesBannerProps> = ({
             type="button"
             onClick={onEditBalances}
             aria-label="Edit balances"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[#1C1917]/[0.1] bg-[#F7F5F0] px-3 text-xs font-medium text-[#44403C] transition-all hover:border-[#1C1917]/20 hover:bg-[#EFECE5] hover:text-[#1C1917] active:scale-[0.96] sm:h-9 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            className="glass-btn inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#44403C] hover:text-[#1C1917] active:scale-[0.96] sm:h-9 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             Edit
@@ -106,7 +106,7 @@ export const BalancesBanner: React.FC<BalancesBannerProps> = ({
       </div>
 
       {/* Minimal hairline-divided account list with staggered entrance */}
-      <ul className="divide-y divide-[#1C1917]/[0.07] border-t border-[#1C1917]/[0.07]">
+      <ul className="divide-y divide-[#1C1917]/[0.06] border-t border-[#1C1917]/[0.06]">
         {BUCKET_KEYS.map((key, idx) => {
           const meta = BUCKETS[key];
           const val = balances[key] ?? 0;

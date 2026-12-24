@@ -42,12 +42,12 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-[#1C1917]/[0.08] bg-white p-1 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+        <div className="glass-pill-control flex items-center gap-1 rounded-full p-1">
           <button
             type="button"
             aria-label="Previous month"
             onClick={() => setSelectedMonth((k) => shiftMonthKey(k, -1))}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#57534E] transition-colors hover:bg-[#F1EEE8] hover:text-[#1C1917] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition-colors hover:bg-[#1C1917]/[0.06] hover:text-[#1C1917] active:scale-95"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -59,7 +59,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             aria-label="Next month"
             disabled={isFutureBlocked}
             onClick={() => setSelectedMonth((k) => shiftMonthKey(k, 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#57534E] transition-colors hover:bg-[#F1EEE8] hover:text-[#1C1917] disabled:opacity-30 disabled:hover:bg-transparent active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition-colors hover:bg-[#1C1917]/[0.06] hover:text-[#1C1917] disabled:opacity-30 disabled:hover:bg-transparent active:scale-95"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>

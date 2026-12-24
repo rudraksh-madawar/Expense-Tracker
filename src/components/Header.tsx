@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronRight,
   Clock,
@@ -44,15 +44,22 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
     return (
       <svg
         viewBox="0 0 24 24"
-        className="h-[22px] w-[22px]"
+        className="h-[20px] w-[20px]"
         aria-hidden="true"
         fill={active ? 'currentColor' : 'none'}
         stroke="currentColor"
-        strokeWidth={active ? 1.5 : 1.9}
+        strokeWidth={active ? 1.4 : 1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
         <path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5.2v-6.2a1 1 0 0 0-1-1h-3.6a1 1 0 0 0-1 1V21H4a1 1 0 0 1-1-1v-9.4Z" />
+        {active && (
+          <path
+            d="M10.2 21v-5.6a1.8 1.8 0 0 1 3.6 0V21"
+            fill="#F97316"
+            stroke="none"
+          />
+        )}
       </svg>
     );
   }
@@ -61,54 +68,54 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
     return (
       <svg
         viewBox="0 0 24 24"
-        className="h-[22px] w-[22px]"
+        className="h-[20px] w-[20px]"
         aria-hidden="true"
         fill="none"
         stroke="currentColor"
-        strokeWidth={active ? 2.2 : 1.85}
+        strokeWidth={active ? 2 : 1.85}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <circle cx="12" cy="12" r="9" fill={active ? 'currentColor' : 'none'} opacity={active ? 0.2 : 1} />
-        <path d="M12 3v9l6.4 6.4" />
-        <path d="M12 12H3" opacity={active ? 1 : 0.9} />
-        {active && <path d="M12 3a9 9 0 0 1 9 9h-9V3Z" fill="currentColor" stroke="none" />}
+        <circle cx="12" cy="12" r="9" fill={active ? 'currentColor' : 'none'} stroke={active ? 'none' : 'currentColor'} />
+        {active ? (
+          <>
+            <path d="M12 12V3a9 9 0 0 1 9 9h-9Z" fill="#F97316" stroke="none" />
+            <path d="M12 12 18.2 18.2" stroke="rgba(255,255,255,0.9)" strokeWidth="1.7" />
+          </>
+        ) : (
+          <>
+            <path d="M12 3v9l6.4 6.4" />
+            <path d="M12 12H3" />
+          </>
+        )}
       </svg>
     );
   }
 
   if (id === 'budgets') {
+    if (active) {
+      return (
+        <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="13.5" rx="3" fill="currentColor" />
+          <path d="M3 9.7h18" stroke="rgba(255,255,255,0.88)" strokeWidth="1.6" />
+          <circle cx="16.5" cy="14.3" r="1.7" fill="#F97316" />
+        </svg>
+      );
+    }
     return (
       <svg
         viewBox="0 0 24 24"
-        className="h-[22px] w-[22px]"
+        className="h-[20px] w-[20px]"
         aria-hidden="true"
         fill="none"
         stroke="currentColor"
-        strokeWidth={active ? 1.9 : 1.85}
+        strokeWidth={1.85}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <rect
-          x="3"
-          y="6"
-          width="18"
-          height="13.5"
-          rx="3"
-          fill={active ? 'currentColor' : 'none'}
-        />
-        <path
-          d="M3 9.5h18"
-          stroke={active ? '#EAE6DE' : 'currentColor'}
-          strokeWidth={active ? 1.8 : 1.6}
-        />
-        <circle
-          cx="16.5"
-          cy="14.2"
-          r="1.35"
-          fill={active ? '#EAE6DE' : 'currentColor'}
-          stroke="none"
-        />
+        <rect x="3" y="6" width="18" height="13.5" rx="3" />
+        <path d="M3 9.5h18" strokeWidth={1.6} />
+        <circle cx="16.5" cy="14.2" r="1.35" fill="currentColor" stroke="none" />
       </svg>
     );
   }
@@ -116,22 +123,38 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
   if (id === 'loans') {
     return (
       <Handshake
-        className="h-[22px] w-[22px]"
-        strokeWidth={active ? 2.35 : 1.8}
+        className="h-[20px] w-[20px]"
+        strokeWidth={active ? 2.4 : 1.85}
         aria-hidden="true"
       />
     );
   }
 
   if (menuOpen) {
-    return <X className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />;
+    return (
+      <X
+        className="h-[20px] w-[20px] text-[#F97316]"
+        strokeWidth={2.5}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  if (active) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" aria-hidden="true">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="#F97316" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" />
+      </svg>
+    );
   }
 
   return (
     <LayoutGrid
-      className="h-[21px] w-[21px]"
-      strokeWidth={active ? 2.1 : 1.8}
-      fill={active ? 'currentColor' : 'none'}
+      className="h-[19px] w-[19px]"
+      strokeWidth={1.85}
       aria-hidden="true"
     />
   );
@@ -169,6 +192,86 @@ export const Header: React.FC<HeaderProps> = ({
     DOCK_ITEMS.findIndex((item) => item.id === activeSlot)
   );
 
+  const navRef = useRef<HTMLElement>(null);
+  const dragStartRef = useRef<{ id: number; x: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+  const glideTimerRef = useRef<number | null>(null);
+  const prevIndexRef = useRef(activeIndex);
+  const [dragPos, setDragPos] = useState<number | null>(null);
+  const [isGliding, setIsGliding] = useState(false);
+
+  // Trigger brief lifted crystal-lens glide whenever the active tab changes
+  useEffect(() => {
+    if (prevIndexRef.current !== activeIndex) {
+      prevIndexRef.current = activeIndex;
+      setIsGliding(true);
+      if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
+      glideTimerRef.current = window.setTimeout(() => setIsGliding(false), 360);
+    }
+    return () => {
+      if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
+    };
+  }, [activeIndex]);
+
+  const computeDragPos = (clientX: number) => {
+    const el = navRef.current;
+    if (!el) return activeIndex;
+    const rect = el.getBoundingClientRect();
+    const pad = 6;
+    const slotW = (rect.width - pad * 2) / DOCK_ITEMS.length;
+    const raw = (clientX - rect.left - pad) / slotW - 0.5;
+    return Math.max(0, Math.min(DOCK_ITEMS.length - 1, raw));
+  };
+
+  const handleDockPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dragStartRef.current = { id: e.pointerId, x: e.clientX, moved: false };
+    suppressClickRef.current = false;
+  };
+
+  const handleDockPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragStartRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x) > 8) {
+      drag.moved = true;
+      suppressClickRef.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failures on synthetic events
+      }
+    }
+    if (drag.moved) {
+      setDragPos(computeDragPos(e.clientX));
+    }
+  };
+
+  const handleDockPointerEnd = (e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragStartRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    const wasMoved = drag.moved;
+    dragStartRef.current = null;
+    if (wasMoved) {
+      const targetIndex = Math.round(computeDragPos(e.clientX));
+      const target = DOCK_ITEMS[targetIndex];
+      setDragPos(null);
+      if (target) {
+        if (target.id === 'menu') {
+          onSetMenuOpen(true);
+        } else {
+          onSetMenuOpen(false);
+          onSelectTab(target.id as NavTab);
+        }
+      }
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+  };
+
+  const capsulePos = dragPos !== null ? dragPos : activeIndex;
+  const isLensLifted = dragPos !== null || isGliding;
+
   const navigateFromMenu = (tab: NavTab) => {
     onSetMenuOpen(false);
     onSelectTab(tab);
@@ -178,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       {/* Minimal symmetric frosted top bar */}
       <header
-        className="sticky top-0 z-20 border-b border-[#1C1917]/[0.07] bg-[#F7F5F0]/82 backdrop-blur-xl"
+        className="glass-header sticky top-0 z-20"
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >
         <div className="mx-auto grid h-14 max-w-6xl grid-cols-3 items-center px-3 sm:px-6 md:h-16 lg:px-8">
@@ -236,33 +339,64 @@ export const Header: React.FC<HeaderProps> = ({
         <ScrollProgressBar />
       </header>
 
-      {/* Frosted light glass floating pill navigation dock (mobile & desktop) */}
+      {/* 100% transparent blurred floating pill navigation dock with iOS 26 Liquid Glass bob */}
       <div
         className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 flex justify-center px-4"
-        style={{ paddingBottom: 'calc(0.9rem + env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
         <nav
+          ref={navRef}
           aria-label="Primary navigation"
-          className="pointer-events-auto relative grid w-full max-w-[388px] sm:max-w-[420px] grid-cols-5 items-center rounded-full border border-[#1C1917]/[0.09] bg-white/78 p-1.5 shadow-[0_12px_36px_rgba(28,25,23,0.12),0_2px_8px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl"
+          onPointerDown={handleDockPointerDown}
+          onPointerMove={handleDockPointerMove}
+          onPointerUp={handleDockPointerEnd}
+          onPointerCancel={handleDockPointerEnd}
+          className="glass-dock pointer-events-auto relative grid w-full max-w-[392px] sm:max-w-[432px] grid-cols-5 items-center rounded-full p-1.5 touch-pan-y select-none"
         >
-          {/* Sliding inner active capsule */}
+          {/* Sliding inset frosted pill bob that lifts into a clear magnifying lens while gliding/dragging */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-full bg-[#1C1917]/[0.085] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className={`pointer-events-none absolute inset-y-1.5 left-1.5 z-0 ${
+              dragPos !== null
+                ? 'transition-none'
+                : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1.22,0.36,1)]'
+            }`}
             style={{
               width: 'calc((100% - 0.75rem) / 5)',
-              transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
+              transform: `translate3d(${capsulePos * 100}%, 0, 0)`,
             }}
-          />
+          >
+            <span
+              className={`glass-capsule block h-full w-full rounded-full ${
+                isLensLifted ? 'glass-capsule--active' : ''
+              }`}
+            />
+          </span>
 
-          {DOCK_ITEMS.map((item) => {
+          {DOCK_ITEMS.map((item, idx) => {
             const isMenu = item.id === 'menu';
             const active = activeSlot === item.id;
+            const distanceFromLens = Math.abs(capsulePos - idx);
+            const underLens = isLensLifted && distanceFromLens < 0.65;
+            const iconAnimClass = active
+              ? item.id === 'overview'
+                ? 'dock-icon-home'
+                : item.id === 'analysis'
+                  ? 'dock-icon-analysis'
+                  : item.id === 'budgets'
+                    ? 'dock-icon-budgets'
+                    : item.id === 'loans'
+                      ? 'dock-icon-loans'
+                      : 'dock-icon-menu'
+              : '';
+            const iconAnimKey = isMenu ? `menu-${menuOpen}` : `${item.id}-${active}`;
+
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
+                  if (suppressClickRef.current) return;
                   if (isMenu) {
                     onSetMenuOpen(!menuOpen);
                   } else {
@@ -273,29 +407,31 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label={isMenu ? (menuOpen ? 'Close menu' : 'Open menu') : item.label}
                 aria-current={!isMenu && active ? 'page' : undefined}
                 aria-expanded={isMenu ? menuOpen : undefined}
-                className={`group relative z-10 flex h-[50px] items-center justify-center rounded-full transition-all duration-200 active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-                  active ? 'text-[#1C1917]' : 'text-[#57534E] hover:text-[#1C1917]'
+                className={`group relative z-10 flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                  active ? 'text-[#1C1917]' : 'text-[#4C4641] hover:text-[#1C1917]'
                 }`}
               >
-                <span className="relative flex items-center justify-center">
+                <span
+                  key={iconAnimKey}
+                  className={`relative flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    underLens ? 'scale-[1.14]' : 'group-hover:-translate-y-0.5 group-hover:scale-105'
+                  } ${iconAnimClass}`}
+                >
                   <DockIcon id={item.id} active={active} menuOpen={menuOpen} />
                   {item.id === 'loans' && openLoansCount > 0 && (
                     <span
                       aria-label={`${openLoansCount} open ${openLoansCount === 1 ? 'loan' : 'loans'}`}
-                      className="absolute -right-1.5 -top-1 flex h-2 w-2 rounded-full bg-amber-600 ring-2 ring-white"
+                      className="absolute -right-1.5 -top-0.5 flex h-2 w-2 rounded-full bg-[#F97316] ring-2 ring-white"
                     />
                   )}
                 </span>
-
-                {/* Subtle desktop hover tooltip */}
-                {!(isMenu && menuOpen) && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-10 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-[#1C1917]/10 bg-[#1C1917] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-150 md:block md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
-                  >
-                    {item.label}
-                  </span>
-                )}
+                <span
+                  className={`text-[10px] leading-none tracking-[-0.01em] transition-transform duration-200 ${
+                    active ? 'font-semibold text-[#1C1917]' : 'font-medium text-[#4C4641]'
+                  } ${underLens ? 'scale-[1.06]' : ''}`}
+                >
+                  {isMenu && menuOpen ? 'Close' : item.label}
+                </span>
               </button>
             );
           })}
@@ -315,10 +451,10 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             aria-label="Close menu backdrop"
             onClick={() => onSetMenuOpen(false)}
-            className="animate-backdrop absolute inset-0 bg-[#1C1917]/28 backdrop-blur-sm"
+            className="animate-backdrop absolute inset-0 bg-[#1C1917]/22 backdrop-blur-md"
           />
 
-          <div className="animate-sheet-up relative w-full max-w-[388px] sm:max-w-[420px] rounded-3xl border border-[#1C1917]/[0.09] bg-white/94 p-5 shadow-[0_24px_60px_rgba(28,25,23,0.18),0_4px_16px_rgba(28,25,23,0.06)] backdrop-blur-2xl">
+          <div className="glass-sheet animate-sheet-up relative w-full max-w-[388px] sm:max-w-[420px] rounded-3xl p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-base font-semibold text-[#1C1917]">Menu</h2>
               <button
@@ -410,7 +546,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onSetMenuOpen(false);
                   onOpenBalances();
                 }}
-                className="h-11 w-full rounded-2xl border border-[#1C1917]/[0.1] bg-[#F1EEE8] text-sm font-medium text-[#1C1917] transition-all hover:bg-[#E7E3DA] active:scale-[0.98]"
+                className="glass-btn h-11 w-full rounded-2xl text-sm font-medium text-[#1C1917] active:scale-[0.98]"
               >
                 Edit account balances
               </button>
@@ -426,7 +562,7 @@ export const Header: React.FC<HeaderProps> = ({
                       setShowIOSGuide(true);
                     }
                   }}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#1C1917] text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98]"
+                  className="glass-cta inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#1C1917] text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98]"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   Install app
@@ -442,9 +578,9 @@ export const Header: React.FC<HeaderProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="ios-install-title"
-          className="animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/35 p-4 backdrop-blur-sm"
+          className="animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/22 p-4 backdrop-blur-md"
         >
-          <div className="animate-view-enter w-full max-w-sm rounded-2xl border border-[#1C1917]/10 bg-white p-6 shadow-2xl">
+          <div className="glass-sheet animate-view-enter w-full max-w-sm rounded-3xl p-6">
             <div className="flex items-start justify-between gap-4">
               <h2 id="ios-install-title" className="font-display text-lg font-semibold text-[#1C1917]">
                 Install on iPhone or iPad
@@ -466,7 +602,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="mt-5 w-full rounded-xl bg-[#1C1917] py-2.5 text-sm font-medium text-white hover:opacity-90"
+              className="glass-cta mt-5 w-full rounded-xl bg-[#1C1917] py-2.5 text-sm font-medium text-white hover:opacity-90"
             >
               Got it
             </button>

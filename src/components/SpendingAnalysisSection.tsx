@@ -282,7 +282,7 @@ export const SpendingAnalysisSection: React.FC<SpendingAnalysisSectionProps> = (
                       <button
                         type="button"
                         onClick={() => handleQuickApply(rec)}
-                        className="inline-flex h-10 shrink-0 items-center justify-center self-start rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-100 active:scale-[0.98] sm:h-8 sm:self-center whitespace-nowrap"
+                        className="inline-flex h-10 shrink-0 items-center justify-center self-start rounded-xl border border-indigo-200/85 bg-indigo-50/75 px-3 text-xs font-medium text-indigo-700 shadow-[0_2px_8px_rgba(79,70,229,0.08)] transition-colors hover:bg-indigo-100/85 active:scale-[0.98] sm:h-8 sm:self-center whitespace-nowrap"
                       >
                         {rec.actionLabel}
                       </button>

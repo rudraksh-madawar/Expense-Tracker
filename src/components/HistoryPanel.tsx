@@ -171,7 +171,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search entries..."
-              className="h-11 w-full rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] pl-9 pr-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:bg-white focus:outline-none sm:h-9 sm:pl-8 sm:text-xs"
+              className="glass-input h-11 w-full rounded-xl pl-9 pr-3 text-sm text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:pl-8 sm:text-xs"
             />
           </div>
 
@@ -181,7 +181,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
               aria-label="Jump to date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
-              className="h-11 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3 font-mono text-sm text-[#1C1917] [color-scheme:light] focus:border-indigo-600 focus:bg-white focus:outline-none sm:h-9 sm:flex-none sm:text-xs"
+              className="glass-input h-11 flex-1 rounded-xl px-3 font-mono text-sm text-[#1C1917] [color-scheme:light] sm:h-9 sm:flex-none sm:text-xs"
             />
 
             {dateFilter && (
@@ -189,7 +189,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
                 type="button"
                 onClick={() => setDateFilter('')}
                 aria-label="Clear date filter"
-                className="inline-flex h-11 items-center gap-1 rounded-lg border border-[#1C1917]/[0.12] bg-white px-3 text-xs text-[#44403C] hover:bg-[#F1EEE8] hover:text-[#1C1917] sm:h-9 sm:px-2.5 shrink-0"
+                className="glass-btn inline-flex h-11 items-center gap-1 rounded-xl px-3 text-xs text-[#44403C] hover:text-[#1C1917] sm:h-9 sm:px-2.5 shrink-0"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 Clear
@@ -201,7 +201,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
       {/* Interactive type filter bar */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex w-full items-center gap-1 overflow-x-auto rounded-lg border border-[#1C1917]/[0.06] bg-[#F1EEE8] p-1 sm:w-auto">
+        <div className="glass-segment flex w-full items-center gap-1 overflow-x-auto rounded-xl p-1 sm:w-auto">
           {(
             [
               { id: 'all', label: 'All' },
@@ -216,9 +216,9 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
               type="button"
               aria-pressed={typeFilter === tab.id}
               onClick={() => setTypeFilter(tab.id)}
-              className={`h-9 flex-1 rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap sm:h-7 sm:flex-none sm:px-2.5 ${
+              className={`h-9 flex-1 rounded-lg px-3 text-xs font-medium transition-all whitespace-nowrap sm:h-7 sm:flex-none sm:px-2.5 ${
                 typeFilter === tab.id
-                  ? 'bg-white text-[#1C1917] shadow-sm'
+                  ? 'bg-white/88 text-[#1C1917] shadow-[0_2px_6px_rgba(28,25,23,0.08),inset_0_1px_0_rgba(255,255,255,0.95)]'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >
@@ -242,7 +242,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
       {dateFilter && asOfBalances && (
         <div
           data-testid="date-balance-snapshot"
-          className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4"
+          className="mt-4 rounded-xl border border-indigo-200/80 bg-indigo-50/58 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-sm"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs font-medium text-indigo-700">
@@ -286,7 +286,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
                       <li
                         key={item.id}
                         className={`flex items-center justify-between gap-3 py-3 transition-colors ${
-                          isEditing ? '-mx-2 rounded-lg bg-indigo-50 px-2' : ''
+                          isEditing ? '-mx-2 rounded-xl bg-indigo-50/65 px-2' : ''
                         }`}
                       >
                         <div className="min-w-0 flex-1">

@@ -209,7 +209,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
           type="button"
           onClick={() => (editingBudgets ? setEditingBudgets(false) : openEditor())}
           aria-expanded={editingBudgets}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3 text-xs font-medium text-[#44403C] transition-colors hover:bg-[#F1EEE8] hover:text-[#1C1917] active:scale-[0.98] sm:h-9 whitespace-nowrap"
+          className="glass-btn inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#44403C] hover:text-[#1C1917] active:scale-[0.98] sm:h-9 whitespace-nowrap"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           {editingBudgets ? 'Close' : 'Set budgets'}
@@ -228,7 +228,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
         return (
           <form
             onSubmit={handleSaveBudgets}
-            className="space-y-4 border-t border-[#1C1917]/[0.07] bg-[#FAF9F6] px-5 py-4 sm:px-6"
+            className="space-y-4 border-t border-[#1C1917]/[0.06] bg-white/38 px-5 py-4 sm:px-6"
           >
             <div className="space-y-3">
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -269,7 +269,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                     placeholder={hasDailyDraft ? String(monthlyFromDaily) : 'No limit'}
                     value={monthlyDraft}
                     onChange={(e) => setMonthlyDraft(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[#1C1917]/[0.12] bg-white pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:outline-none sm:h-9 sm:text-sm"
+                    className="glass-input h-11 w-full rounded-xl pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-sm"
                   />
                 </div>
               </div>
@@ -308,7 +308,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                     placeholder="Per day"
                     value={dailyDraft}
                     onChange={(e) => setDailyDraft(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[#1C1917]/[0.12] bg-white pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:outline-none sm:h-9 sm:text-sm"
+                    className="glass-input h-11 w-full rounded-xl pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-sm"
                   />
                 </div>
               </div>
@@ -325,7 +325,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddRow('')}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-100 active:scale-[0.98] sm:h-8 whitespace-nowrap"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-indigo-200/85 bg-indigo-50/75 px-2.5 text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-100/80 active:scale-[0.98] sm:h-8 whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add budget
@@ -361,7 +361,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                         placeholder="Category or name (e.g. Food, Gym)"
                         value={row.name}
                         onChange={(e) => handleUpdateRow(row.id, { name: e.target.value })}
-                        className="h-11 w-full shrink-0 rounded-lg border border-[#1C1917]/[0.12] bg-white px-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:outline-none sm:h-9 sm:w-auto sm:min-w-0 sm:flex-1"
+                        className="glass-input h-11 w-full shrink-0 rounded-xl px-3 text-sm text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:w-auto sm:min-w-0 sm:flex-1"
                       />
                       <div className="flex items-center gap-2 sm:w-48 sm:shrink-0">
                         <div className="relative flex-1">
@@ -381,14 +381,14 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                             placeholder="Monthly cap"
                             value={row.amount}
                             onChange={(e) => handleUpdateRow(row.id, { amount: e.target.value })}
-                            className="h-11 w-full rounded-lg border border-[#1C1917]/[0.12] bg-white pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:outline-none sm:h-9 sm:text-sm"
+                            className="glass-input h-11 w-full rounded-xl pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-sm"
                           />
                         </div>
                         <button
                           type="button"
                           onClick={() => handleRemoveRow(row.id)}
                           aria-label={`Remove budget ${row.name.trim() || idx + 1}`}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#1C1917]/[0.12] bg-white text-[#57534E] transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.98] sm:h-9 sm:w-9"
+                          className="glass-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#57534E] hover:text-rose-700 active:scale-[0.98] sm:h-9 sm:w-9"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -407,7 +407,7 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                         key={cat}
                         type="button"
                         onClick={() => handleAddRow(cat)}
-                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#1C1917]/[0.1] bg-white px-2.5 text-xs text-[#44403C] transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 active:scale-[0.98] sm:h-7"
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/75 bg-white/50 px-2.5 text-xs text-[#44403C] transition-colors hover:border-indigo-200 hover:bg-indigo-50/75 hover:text-indigo-800 active:scale-[0.98] sm:h-7"
                       >
                         <Plus className="h-3 w-3 text-[#78716C]" aria-hidden="true" />
                         {cat}
@@ -439,13 +439,13 @@ export const BudgetsSection: React.FC<BudgetsSectionProps> = ({
                     setFormError(null);
                     setEditingBudgets(false);
                   }}
-                  className="h-10 rounded-lg border border-[#1C1917]/[0.12] bg-white px-3.5 text-xs font-medium text-[#44403C] hover:bg-[#F1EEE8] sm:h-9"
+                  className="glass-btn h-10 rounded-xl px-3.5 text-xs font-medium text-[#44403C] sm:h-9"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-10 rounded-lg bg-[#1C1917] px-4 text-xs font-semibold text-white hover:opacity-90 sm:h-9"
+                  className="glass-cta h-10 rounded-xl bg-[#1C1917] px-4 text-xs font-semibold text-white hover:opacity-90 sm:h-9"
                 >
                   Save budgets
                 </button>

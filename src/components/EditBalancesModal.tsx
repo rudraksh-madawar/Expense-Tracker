@@ -62,14 +62,14 @@ export const EditBalancesModal: React.FC<EditBalancesModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-balances-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1C1917]/30 backdrop-blur-sm sm:items-center sm:p-4"
+      className="animate-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#1C1917]/22 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl border border-[#1C1917]/[0.1] bg-white p-5 shadow-[0_24px_60px_rgba(28,25,23,0.16)] sm:rounded-2xl sm:p-6"
+        className="glass-sheet w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6"
         style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
       >
         <div
@@ -89,7 +89,7 @@ export const EditBalancesModal: React.FC<EditBalancesModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close balance editor"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-[#57534E] hover:bg-[#F1EEE8] hover:text-[#1C1917] sm:h-8 sm:w-8"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#57534E] transition-colors hover:bg-[#1C1917]/[0.06] hover:text-[#1C1917] sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -124,7 +124,7 @@ export const EditBalancesModal: React.FC<EditBalancesModalProps> = ({
                     enterKeyHint={isLast ? 'done' : 'next'}
                     value={draft[key]}
                     onChange={(e) => setDraft((prev) => ({ ...prev, [key]: e.target.value }))}
-                    className="h-11 w-full rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] focus:border-indigo-600 focus:bg-white focus:outline-none sm:h-10 sm:text-sm"
+                    className="glass-input h-11 w-full rounded-xl pl-7 pr-3 text-right font-mono text-base tabular-nums text-[#1C1917] sm:h-10 sm:text-sm"
                   />
                 </div>
               </div>
@@ -136,13 +136,13 @@ export const EditBalancesModal: React.FC<EditBalancesModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-11 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-white px-4 text-sm font-medium text-[#44403C] hover:bg-[#F1EEE8] sm:h-10 sm:flex-none"
+            className="glass-btn h-11 flex-1 rounded-xl px-4 text-sm font-medium text-[#44403C] sm:h-10 sm:flex-none"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="h-11 flex-1 rounded-lg bg-[#1C1917] px-5 text-sm font-semibold text-white hover:opacity-90 sm:h-10 sm:flex-none"
+            className="glass-cta h-11 flex-1 rounded-xl bg-[#1C1917] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:h-10 sm:flex-none"
           >
             Save balances
           </button>

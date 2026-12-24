@@ -181,10 +181,11 @@ export const ScrollProgressBar: React.FC = () => {
 };
 
 /**
- * Ultra-subtle atmospheric radial glow that drifts gently on scroll (GPU translate3d only).
+ * Soft luminous caustic light field that drifts gently behind Liquid Glass surfaces.
+ * Uses GPU-only transforms and respects prefers-reduced-motion.
  */
 export const AmbientBackdrop: React.FC = () => {
-  const orbRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (
@@ -200,9 +201,9 @@ export const AmbientBackdrop: React.FC = () => {
         ticking = true;
         window.requestAnimationFrame(() => {
           ticking = false;
-          const y = Math.min(160, window.scrollY * 0.14);
-          if (orbRef.current) {
-            orbRef.current.style.transform = `translate3d(-50%, ${y.toFixed(1)}px, 0)`;
+          const y = Math.min(180, window.scrollY * 0.12);
+          if (layerRef.current) {
+            layerRef.current.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
           }
         });
       }
@@ -215,16 +216,42 @@ export const AmbientBackdrop: React.FC = () => {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
-      <div
-        ref={orbRef}
-        className="absolute left-1/2 top-[-220px] h-[520px] w-[960px] -translate-x-1/2 rounded-full opacity-[0.26] blur-[120px] will-change-transform"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, #e7e0d2 0%, #dbeafe 46%, transparent 74%)',
-        }}
-      />
+      <div ref={layerRef} className="absolute inset-0 will-change-transform">
+        {/* Top-left cool azure-periwinkle caustic pool */}
+        <div
+          className="animate-orb-a absolute -left-[110px] -top-[130px] h-[580px] w-[660px] rounded-full opacity-[0.82] blur-[90px]"
+          style={{
+            background:
+              'radial-gradient(circle at 42% 45%, rgba(132, 180, 255, 0.78) 0%, rgba(186, 198, 255, 0.5) 45%, transparent 74%)',
+          }}
+        />
+        {/* Top-right warm apricot-rose pearl pool */}
+        <div
+          className="animate-orb-b absolute -right-[130px] top-[30px] h-[540px] w-[620px] rounded-full opacity-[0.76] blur-[95px]"
+          style={{
+            background:
+              'radial-gradient(circle at 55% 42%, rgba(254, 194, 170, 0.82) 0%, rgba(249, 212, 232, 0.52) 48%, transparent 75%)',
+          }}
+        />
+        {/* Lower-left fresh sea-sage mist pool */}
+        <div
+          className="animate-orb-b absolute -bottom-[130px] left-[4%] h-[520px] w-[580px] rounded-full opacity-[0.72] blur-[98px]"
+          style={{
+            background:
+              'radial-gradient(circle at 48% 52%, rgba(134, 234, 196, 0.66) 0%, rgba(165, 218, 252, 0.42) 50%, transparent 76%)',
+          }}
+        />
+        {/* Center-right warm champagne glass reflection pool */}
+        <div
+          className="animate-orb-a absolute bottom-[10%] right-[10%] h-[440px] w-[520px] rounded-full opacity-[0.66] blur-[92px]"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 50%, rgba(252, 216, 152, 0.72) 0%, rgba(210, 219, 255, 0.36) 52%, transparent 76%)',
+          }}
+        />
+      </div>
     </div>
   );
 };

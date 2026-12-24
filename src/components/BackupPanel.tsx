@@ -139,7 +139,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-4 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#F1EEE8] active:scale-[0.98] sm:h-10 whitespace-nowrap"
+            className="glass-btn inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-[#1C1917] active:scale-[0.98] sm:h-10 whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export backup
@@ -147,7 +147,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 active:scale-[0.98] sm:h-10 whitespace-nowrap"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-indigo-200/85 bg-indigo-50/75 px-4 text-xs font-semibold text-indigo-700 shadow-[0_2px_8px_rgba(79,70,229,0.08)] transition-colors hover:bg-indigo-100/85 active:scale-[0.98] sm:h-10 whitespace-nowrap"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             Import backup
@@ -162,7 +162,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
         </div>
 
         {pendingImport && (
-          <div className="mt-4 space-y-3 rounded-xl border border-amber-200 bg-amber-50/75 p-4">
+          <div className="mt-4 space-y-3 rounded-xl border border-amber-200/85 bg-amber-50/65 p-4 backdrop-blur-sm">
             <p className="text-xs leading-relaxed text-[#44403C] tabular-nums">
               This file contains <strong className="text-[#1C1917]">{pendingImport.history.length}</strong>{' '}
               transactions, <strong className="text-[#1C1917]">{pendingImport.loans.length}</strong> open
@@ -183,7 +183,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
               <button
                 type="button"
                 onClick={cancelImport}
-                className="h-9 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-white px-3 text-xs font-medium text-[#44403C] hover:bg-[#F1EEE8]"
+                className="glass-btn h-9 flex-1 rounded-xl px-3 text-xs font-medium text-[#44403C]"
               >
                 Cancel
               </button>
@@ -213,7 +213,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
             <button
               type="button"
               onClick={onOpenEditBalances}
-              className="h-9 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3 text-xs font-medium text-[#44403C] hover:bg-[#F1EEE8] whitespace-nowrap shrink-0"
+              className="glass-btn h-9 rounded-xl px-3 text-xs font-medium text-[#44403C] whitespace-nowrap shrink-0"
             >
               Adjust
             </button>
@@ -241,7 +241,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
                     : 'Nothing to archive.'
                 );
               }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3 text-xs font-medium text-[#44403C] hover:bg-[#F1EEE8] disabled:opacity-35 whitespace-nowrap shrink-0"
+              className="glass-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#44403C] disabled:opacity-35 whitespace-nowrap shrink-0"
             >
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
               Archive
@@ -299,7 +299,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
               {state.categories.out.map((cat) => (
                 <span
                   key={cat}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#1C1917]/[0.1] bg-[#FAF9F6] py-1.5 pl-2.5 pr-1 text-xs text-[#1C1917]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/75 bg-white/52 py-1.5 pl-2.5 pr-1 text-xs text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.04)]"
                 >
                   <span>{cat}</span>
                   <button
@@ -327,11 +327,11 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
                 value={newOutCat}
                 onChange={(e) => setNewOutCat(e.target.value)}
                 placeholder="Add expense category..."
-                className="h-10 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:bg-white focus:outline-none sm:h-9 sm:text-xs"
+                className="glass-input h-10 flex-1 rounded-xl px-3 text-sm text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-xs"
               />
               <button
                 type="submit"
-                className="inline-flex h-10 items-center gap-1 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3.5 text-xs font-medium text-[#1C1917] hover:bg-[#F1EEE8] sm:h-9"
+                className="glass-btn inline-flex h-10 items-center gap-1 rounded-xl px-3.5 text-xs font-medium text-[#1C1917] sm:h-9"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add
@@ -346,7 +346,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
               {state.categories.in.map((cat) => (
                 <span
                   key={cat}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#1C1917]/[0.1] bg-[#FAF9F6] py-1.5 pl-2.5 pr-1 text-xs text-[#1C1917]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/75 bg-white/52 py-1.5 pl-2.5 pr-1 text-xs text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.04)]"
                 >
                   <span>{cat}</span>
                   <button
@@ -374,11 +374,11 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
                 value={newInCat}
                 onChange={(e) => setNewInCat(e.target.value)}
                 placeholder="Add income category..."
-                className="h-10 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-indigo-600 focus:bg-white focus:outline-none sm:h-9 sm:text-xs"
+                className="glass-input h-10 flex-1 rounded-xl px-3 text-sm text-[#1C1917] placeholder:text-[#8E8781] sm:h-9 sm:text-xs"
               />
               <button
                 type="submit"
-                className="inline-flex h-10 items-center gap-1 rounded-lg border border-[#1C1917]/[0.12] bg-[#FAF9F6] px-3.5 text-xs font-medium text-[#1C1917] hover:bg-[#F1EEE8] sm:h-9"
+                className="glass-btn inline-flex h-10 items-center gap-1 rounded-xl px-3.5 text-xs font-medium text-[#1C1917] sm:h-9"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add

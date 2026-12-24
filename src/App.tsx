@@ -222,7 +222,7 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-dvh bg-[#F7F5F0] text-[#1C1917] pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
+    <div className="relative isolate min-h-dvh text-[#1C1917] pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
       <AmbientBackdrop />
 
       <Header
@@ -237,7 +237,7 @@ export default function App() {
 
       <main
         key={activeTab}
-        className="animate-view-enter mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8"
+        className="animate-view-enter relative z-10 mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8"
       >
         {/* Main menu: strictly minimal — ONLY Balance and Record Transaction */}
         {activeTab === 'overview' && (
@@ -360,14 +360,14 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mx-auto mt-12 max-w-6xl px-4 text-center text-xs text-[#78716C] sm:px-6 lg:px-8">
+      <footer className="relative z-10 mx-auto mt-12 max-w-6xl px-4 text-center text-xs text-[#6F6863] sm:px-6 lg:px-8">
         Saved locally on this device · Export backups anytime under Data
       </footer>
 
       {notice && (
         <div
           role="status"
-          className="animate-toast-pop fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 rounded-xl bg-[#1C1917] px-4 py-2.5 text-center text-xs font-medium text-white shadow-lg md:bottom-6 md:left-auto md:right-6 md:text-left"
+          className="animate-toast-pop glass-toast fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 rounded-full px-4 py-2.5 text-center text-xs font-medium text-white md:bottom-6 md:left-auto md:right-6 md:text-left"
         >
           {notice}
         </div>

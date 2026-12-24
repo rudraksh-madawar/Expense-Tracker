@@ -429,12 +429,12 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
         </div>
 
         {view !== 'loan' && (
-          <div className="flex items-center gap-1 rounded-xl border border-[#1C1917]/[0.08] bg-white p-1 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+          <div className="glass-pill-control flex items-center gap-1 rounded-full p-1">
             <button
               type="button"
               aria-label="Previous month"
               onClick={() => setSelectedMonth((k) => shiftMonthKey(k, -1))}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#57534E] transition-colors hover:bg-[#F1EEE8] hover:text-[#1C1917] active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition-colors hover:bg-[#1C1917]/[0.06] hover:text-[#1C1917] active:scale-95"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -446,7 +446,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               aria-label="Next month"
               disabled={isFutureBlocked}
               onClick={() => setSelectedMonth((k) => shiftMonthKey(k, 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#57534E] transition-colors hover:bg-[#F1EEE8] hover:text-[#1C1917] disabled:opacity-30 disabled:hover:bg-transparent active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition-colors hover:bg-[#1C1917]/[0.06] hover:text-[#1C1917] disabled:opacity-30 disabled:hover:bg-transparent active:scale-95"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -474,10 +474,10 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             type="button"
             aria-pressed={view === 'spent'}
             onClick={() => setView('spent')}
-            className={`rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+            className={`rounded-xl border px-3 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
               view === 'spent'
-                ? 'border-rose-200 bg-rose-50'
-                : 'border-[#1C1917]/[0.08] bg-[#FAF9F6] hover:border-[#1C1917]/[0.16]'
+                ? 'border-rose-200/85 bg-rose-50/72 shadow-[0_4px_14px_rgba(225,29,72,0.1),inset_0_1px_0_rgba(255,255,255,0.9)]'
+                : 'border-white/75 bg-white/42 hover:bg-white/68'
             }`}
           >
             <span className="block text-[11px] font-medium text-[#57534E]">Spent</span>
@@ -493,10 +493,10 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             type="button"
             aria-pressed={view === 'received'}
             onClick={() => setView('received')}
-            className={`rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+            className={`rounded-xl border px-3 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
               view === 'received'
-                ? 'border-emerald-200 bg-emerald-50'
-                : 'border-[#1C1917]/[0.08] bg-[#FAF9F6] hover:border-[#1C1917]/[0.16]'
+                ? 'border-emerald-200/85 bg-emerald-50/72 shadow-[0_4px_14px_rgba(5,150,105,0.1),inset_0_1px_0_rgba(255,255,255,0.9)]'
+                : 'border-white/75 bg-white/42 hover:bg-white/68'
             }`}
           >
             <span className="block text-[11px] font-medium text-[#57534E]">Received</span>
@@ -512,10 +512,10 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             type="button"
             aria-pressed={view === 'loan'}
             onClick={() => setView('loan')}
-            className={`rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+            className={`rounded-xl border px-3 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
               view === 'loan'
-                ? 'border-amber-200 bg-amber-50'
-                : 'border-[#1C1917]/[0.08] bg-[#FAF9F6] hover:border-[#1C1917]/[0.16]'
+                ? 'border-amber-200/85 bg-amber-50/75 shadow-[0_4px_14px_rgba(217,119,6,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]'
+                : 'border-white/75 bg-white/42 hover:bg-white/68'
             }`}
           >
             <span className="block text-[11px] font-medium text-[#57534E]">Net loans</span>
@@ -540,7 +540,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                 You owe <strong className="font-mono text-rose-700">₹{fmt(loanSummary.youOwe)}</strong>
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#1C1917]/[0.06] bg-[#F1EEE8] p-1">
+            <div className="glass-segment grid grid-cols-3 gap-1 rounded-xl p-1">
               {(
                 [
                   { id: 'net', label: 'Net position' },
@@ -553,9 +553,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                   type="button"
                   aria-pressed={loanMode === m.id}
                   onClick={() => setLoanMode(m.id)}
-                  className={`h-10 rounded-md text-xs font-medium transition-colors whitespace-nowrap sm:h-8 ${
+                  className={`h-10 rounded-lg text-xs font-medium transition-all whitespace-nowrap sm:h-8 ${
                     loanMode === m.id
-                      ? 'bg-white text-[#1C1917] shadow-sm'
+                      ? 'bg-white/88 text-[#1C1917] shadow-[0_2px_6px_rgba(28,25,23,0.08),inset_0_1px_0_rgba(255,255,255,0.95)]'
                       : 'text-[#57534E] hover:text-[#1C1917]'
                   }`}
                 >
@@ -568,14 +568,14 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 
         {/* Switch between every individual entry and grouped categories (never lumping small items into Other) */}
         {view !== 'loan' && (
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg border border-[#1C1917]/[0.06] bg-[#F1EEE8] p-1">
+          <div className="glass-segment mt-4 grid grid-cols-2 gap-1 rounded-xl p-1">
             <button
               type="button"
               aria-pressed={breakdownMode === 'each'}
               onClick={() => setBreakdownMode('each')}
-              className={`h-10 rounded-md text-xs font-medium transition-colors whitespace-nowrap sm:h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+              className={`h-10 rounded-lg text-xs font-medium transition-all whitespace-nowrap sm:h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
                 breakdownMode === 'each'
-                  ? 'bg-white text-[#1C1917] shadow-sm'
+                  ? 'bg-white/88 text-[#1C1917] shadow-[0_2px_6px_rgba(28,25,23,0.08),inset_0_1px_0_rgba(255,255,255,0.95)]'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >
@@ -585,9 +585,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               type="button"
               aria-pressed={breakdownMode === 'category'}
               onClick={() => setBreakdownMode('category')}
-              className={`h-10 rounded-md text-xs font-medium transition-colors whitespace-nowrap sm:h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+              className={`h-10 rounded-lg text-xs font-medium transition-all whitespace-nowrap sm:h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
                 breakdownMode === 'category'
-                  ? 'bg-white text-[#1C1917] shadow-sm'
+                  ? 'bg-white/88 text-[#1C1917] shadow-[0_2px_6px_rgba(28,25,23,0.08),inset_0_1px_0_rgba(255,255,255,0.95)]'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >

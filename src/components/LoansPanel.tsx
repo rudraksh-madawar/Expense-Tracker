@@ -111,7 +111,7 @@ export const LoansPanel: React.FC<LoansPanelProps> = ({
                           ? `Cancel settlement for ${loan.person}`
                           : `Settle loan with ${loan.person}`
                       }
-                      className="h-10 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 sm:h-8 sm:px-2.5"
+                      className="h-10 rounded-xl border border-amber-200/85 bg-amber-50/75 px-3 text-xs font-medium text-amber-800 shadow-[0_2px_8px_rgba(217,119,6,0.1)] transition-colors hover:bg-amber-100/85 sm:h-8 sm:px-2.5"
                     >
                       {isOpen ? 'Cancel' : 'Settle'}
                     </button>
@@ -121,7 +121,7 @@ export const LoansPanel: React.FC<LoansPanelProps> = ({
                 {isOpen && (
                   <form
                     onSubmit={(e) => handleConfirmSettle(e, loan)}
-                    className="mt-3 space-y-2 rounded-xl border border-[#1C1917]/[0.08] bg-[#FAF9F6] p-3"
+                    className="mt-3 space-y-2 rounded-xl border border-white/75 bg-white/42 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
                   >
                     <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                       <input
@@ -136,13 +136,13 @@ export const LoansPanel: React.FC<LoansPanelProps> = ({
                           setSettleAmount(e.target.value);
                           setSettleError(null);
                         }}
-                        className="h-11 min-w-0 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-white px-3 font-mono text-base tabular-nums text-[#1C1917] focus:border-indigo-600 focus:outline-none sm:h-9 sm:min-w-[110px] sm:text-sm"
+                        className="glass-input h-11 min-w-0 flex-1 rounded-xl px-3 font-mono text-base tabular-nums text-[#1C1917] sm:h-9 sm:min-w-[110px] sm:text-sm"
                       />
                       <select
                         aria-label={`Account for settling ${loan.person}`}
                         value={settleBucket}
                         onChange={(e) => setSettleBucket(e.target.value as BucketKey)}
-                        className="ledger-select h-11 min-w-0 flex-1 rounded-lg border border-[#1C1917]/[0.12] bg-white pl-3 text-base text-[#1C1917] focus:border-indigo-600 focus:outline-none sm:h-9 sm:min-w-[100px] sm:text-sm"
+                        className="ledger-select glass-input h-11 min-w-0 flex-1 rounded-xl pl-3 text-base text-[#1C1917] sm:h-9 sm:min-w-[100px] sm:text-sm"
                       >
                         {BUCKET_KEYS.map((k) => (
                           <option key={k} value={k} className="bg-white text-[#1C1917]">
@@ -152,7 +152,7 @@ export const LoansPanel: React.FC<LoansPanelProps> = ({
                       </select>
                       <button
                         type="submit"
-                        className="col-span-2 h-11 rounded-lg bg-amber-600 px-4 text-xs font-semibold text-white hover:bg-amber-700 sm:col-span-1 sm:h-9 whitespace-nowrap"
+                        className="glass-cta col-span-2 h-11 rounded-xl bg-amber-600 px-4 text-xs font-semibold text-white hover:bg-amber-700 sm:col-span-1 sm:h-9 whitespace-nowrap"
                       >
                         {loan.type === 'borrow' ? 'Mark paid' : 'Mark received'}
                       </button>
