@@ -15,6 +15,8 @@ import {
 import type { NavTab } from '../types/ledger';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { ScrollProgressBar } from './MotionPrimitives';
+import { LiquidGlassLensFilter } from './LiquidGlassLens';
+import { computeDropletStretch } from '../utils/lensMath';
 
 interface HeaderProps {
   activeTab: NavTab;
@@ -26,13 +28,12 @@ interface HeaderProps {
   onSetMenuOpen: (open: boolean) => void;
 }
 
-type DockSlotId = 'overview' | 'balance' | 'analysis' | 'budgets' | 'loans' | 'menu';
+type DockSlotId = 'overview' | 'balance' | 'analysis' | 'loans' | 'menu';
 
 const DOCK_ITEMS: Array<{ id: DockSlotId; label: string }> = [
   { id: 'overview', label: 'Home' },
   { id: 'balance', label: 'Balance' },
   { id: 'analysis', label: 'Analysis' },
-  { id: 'budgets', label: 'Budgets' },
   { id: 'loans', label: 'Loans' },
   { id: 'menu', label: 'Menu' },
 ];
@@ -127,34 +128,6 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
     );
   }
 
-  if (id === 'budgets') {
-    if (active) {
-      return (
-        <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" aria-hidden="true">
-          <rect x="3" y="6" width="18" height="13.5" rx="3" fill="currentColor" />
-          <path d="M3 9.7h18" stroke="rgba(255,255,255,0.88)" strokeWidth="1.6" />
-          <circle cx="16.5" cy="14.3" r="1.7" fill="#F97316" />
-        </svg>
-      );
-    }
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-[20px] w-[20px]"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.85}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect x="3" y="6" width="18" height="13.5" rx="3" />
-        <path d="M3 9.5h18" strokeWidth={1.6} />
-        <circle cx="16.5" cy="14.2" r="1.35" fill="currentColor" stroke="none" />
-      </svg>
-    );
-  }
-
   if (id === 'loans') {
     return (
       <Handshake
@@ -218,7 +191,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const activeSlot: DockSlotId = menuOpen
     ? 'menu'
-    : activeTab === 'history' || activeTab === 'backup'
+    : activeTab === 'budgets' || activeTab === 'history' || activeTab === 'backup'
       ? 'menu'
       : activeTab;
 
@@ -228,23 +201,50 @@ export const Header: React.FC<HeaderProps> = ({
   );
 
   const navRef = useRef<HTMLElement>(null);
-  const dragStartRef = useRef<{ id: number; x: number; moved: boolean } | null>(null);
+  const lensMeasureRef = useRef<HTMLSpanElement>(null);
+  const dragStartRef = useRef<{ id: number; x: number; moved: boolean; lastX: number; lastT: number } | null>(null);
   const suppressClickRef = useRef(false);
   const glideTimerRef = useRef<number | null>(null);
+  const velTimerRef = useRef<number | null>(null);
   const prevIndexRef = useRef(activeIndex);
   const [dragPos, setDragPos] = useState<number | null>(null);
+  const [dragVelocity, setDragVelocity] = useState(0);
   const [isGliding, setIsGliding] = useState(false);
+  const [lensSize, setLensSize] = useState({ width: 84, height: 54 });
+
+  // Measure the exact dock bob dimensions so the SVG displacement map fits 1:1
+  useEffect(() => {
+    const el = lensMeasureRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= 30 && rect.height >= 24) {
+        setLensSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
+      }
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Trigger brief lifted crystal-lens glide whenever the active tab changes
   useEffect(() => {
     if (prevIndexRef.current !== activeIndex) {
+      const delta = Math.abs(activeIndex - prevIndexRef.current);
       prevIndexRef.current = activeIndex;
       setIsGliding(true);
+      setDragVelocity(Math.min(14, 5 + delta * 3));
       if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
-      glideTimerRef.current = window.setTimeout(() => setIsGliding(false), 360);
+      glideTimerRef.current = window.setTimeout(() => {
+        setIsGliding(false);
+        setDragVelocity(0);
+      }, 420);
     }
     return () => {
       if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
+      if (velTimerRef.current) window.clearTimeout(velTimerRef.current);
     };
   }, [activeIndex]);
 
@@ -260,7 +260,13 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleDockPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    dragStartRef.current = { id: e.pointerId, x: e.clientX, moved: false };
+    dragStartRef.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      moved: false,
+      lastX: e.clientX,
+      lastT: performance.now(),
+    };
     suppressClickRef.current = false;
   };
 
@@ -277,7 +283,19 @@ export const Header: React.FC<HeaderProps> = ({
       }
     }
     if (drag.moved) {
+      const now = performance.now();
+      const dt = Math.max(16, now - drag.lastT);
+      const navWidth = navRef.current?.getBoundingClientRect().width ?? 400;
+      const slotW = Math.max(40, (navWidth - 12) / DOCK_ITEMS.length);
+      const dxSlots = (e.clientX - drag.lastX) / slotW;
+      const instVel = Math.abs(dxSlots / (dt / 1000));
+      drag.lastX = e.clientX;
+      drag.lastT = now;
+
       setDragPos(computeDragPos(e.clientX));
+      setDragVelocity(Math.min(18, instVel));
+      if (velTimerRef.current) window.clearTimeout(velTimerRef.current);
+      velTimerRef.current = window.setTimeout(() => setDragVelocity(0), 110);
     }
   };
 
@@ -290,6 +308,7 @@ export const Header: React.FC<HeaderProps> = ({
       const targetIndex = Math.round(computeDragPos(e.clientX));
       const target = DOCK_ITEMS[targetIndex];
       setDragPos(null);
+      setDragVelocity(0);
       if (target) {
         if (target.id === 'menu') {
           onSetMenuOpen(true);
@@ -306,6 +325,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   const capsulePos = dragPos !== null ? dragPos : activeIndex;
   const isLensLifted = dragPos !== null || isGliding;
+  const stretch = computeDropletStretch(dragVelocity, isLensLifted);
+  const lensFilterScale = isLensLifted ? Math.round(18 + Math.min(8, dragVelocity * 0.6)) : 7;
+  const lensDispersion = isLensLifted ? 2.5 : 0.8;
 
   const navigateFromMenu = (tab: NavTab) => {
     onSetMenuOpen(false);
@@ -374,7 +396,16 @@ export const Header: React.FC<HeaderProps> = ({
         <ScrollProgressBar />
       </header>
 
-      {/* 100% transparent blurred floating pill navigation dock with iOS 26 Liquid Glass bob */}
+      {/* True optical SVG refraction filter for the floating dock bob */}
+      <LiquidGlassLensFilter
+        id="liquid-glass-bob"
+        width={lensSize.width}
+        height={lensSize.height}
+        scale={lensFilterScale}
+        dispersion={lensDispersion}
+      />
+
+      {/* 100% transparent blurred floating pill navigation dock with optical Liquid Glass lens bob */}
       <div
         className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 flex justify-center px-3 sm:px-4"
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
@@ -386,27 +417,15 @@ export const Header: React.FC<HeaderProps> = ({
           onPointerMove={handleDockPointerMove}
           onPointerUp={handleDockPointerEnd}
           onPointerCancel={handleDockPointerEnd}
-          className="glass-dock pointer-events-auto relative grid w-full max-w-[400px] sm:max-w-[476px] grid-cols-6 items-center rounded-full p-1.5 touch-pan-y select-none"
+          className="glass-dock pointer-events-auto relative grid w-full max-w-[392px] sm:max-w-[432px] grid-cols-5 items-center rounded-full p-1.5 overflow-visible touch-pan-y select-none"
         >
-          {/* Sliding inset frosted pill bob that lifts into a clear magnifying lens while gliding/dragging */}
+          {/* Invisible slot measurer so the SVG displacement map matches the exact bob dimensions */}
           <span
+            ref={lensMeasureRef}
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-1.5 left-1.5 z-0 ${
-              dragPos !== null
-                ? 'transition-none'
-                : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1.22,0.36,1)]'
-            }`}
-            style={{
-              width: 'calc((100% - 0.75rem) / 6)',
-              transform: `translate3d(${capsulePos * 100}%, 0, 0)`,
-            }}
-          >
-            <span
-              className={`glass-capsule block h-full w-full rounded-full ${
-                isLensLifted ? 'glass-capsule--active' : ''
-              }`}
-            />
-          </span>
+            className="pointer-events-none absolute inset-y-1.5 left-1.5 z-0 opacity-0"
+            style={{ width: 'calc((100% - 0.75rem) / 5)' }}
+          />
 
           {DOCK_ITEMS.map((item, idx) => {
             const isMenu = item.id === 'menu';
@@ -420,11 +439,9 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'dock-icon-balance'
                   : item.id === 'analysis'
                     ? 'dock-icon-analysis'
-                    : item.id === 'budgets'
-                      ? 'dock-icon-budgets'
-                      : item.id === 'loans'
-                        ? 'dock-icon-loans'
-                        : 'dock-icon-menu'
+                    : item.id === 'loans'
+                      ? 'dock-icon-loans'
+                      : 'dock-icon-menu'
               : '';
             const iconAnimKey = isMenu ? `menu-${menuOpen}` : `${item.id}-${active}`;
 
@@ -472,6 +489,28 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             );
           })}
+          {/* Optical refractive Liquid Glass lens floating OVER icons & labels (matches reference video) */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-1.5 left-1.5 z-20 ${
+              dragPos !== null
+                ? 'transition-none'
+                : 'transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1.22,0.36,1)]'
+            }`}
+            style={{
+              width: 'calc((100% - 0.75rem) / 5)',
+              transform: `translate3d(${capsulePos * 100}%, 0, 0)`,
+            }}
+          >
+            <span
+              className={`glass-capsule glass-capsule-lens block h-full w-full rounded-full ${
+                isLensLifted ? 'glass-capsule--active' : ''
+              }`}
+              style={{
+                transform: `scale(${stretch.scaleX}, ${stretch.scaleY})`,
+              }}
+            />
+          </span>
         </nav>
       </div>
 
@@ -507,6 +546,13 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="divide-y divide-[#1C1917]/[0.07] border-t border-[#1C1917]/[0.07]">
               {[
                 {
+                  id: 'budgets' as const,
+                  title: 'Budgets',
+                  subtitle: 'Monthly, daily & category limits',
+                  icon: Wallet,
+                  accent: 'text-violet-700',
+                },
+                {
                   id: 'balance' as const,
                   title: 'Balance',
                   subtitle: 'Available cash, bank accounts & net worth',
@@ -533,13 +579,6 @@ export const Header: React.FC<HeaderProps> = ({
                   subtitle: 'Every expense & spending trends',
                   icon: PieChart,
                   accent: 'text-indigo-700',
-                },
-                {
-                  id: 'budgets' as const,
-                  title: 'Budgets',
-                  subtitle: 'Monthly, daily & category limits',
-                  icon: Wallet,
-                  accent: 'text-violet-700',
                 },
                 {
                   id: 'loans' as const,

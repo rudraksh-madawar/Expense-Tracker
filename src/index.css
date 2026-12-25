@@ -174,67 +174,63 @@
     inset 0 -1px 0 rgba(28, 25, 23, 0.06);
 }
 
-/* iOS 26 Liquid Glass tab bar bob:
-   - At rest: sleek inset frosted pill sitting cleanly inside the transparent dock bar
-   - While moving / dragging: lifts & expands above/below the bar as a clear magnifying glass lens */
+/* True optical Liquid Glass magnifying lens floating OVER icons & labels:
+   - Center stays crystal-bright and clear with gentle magnification
+   - Outer bevel bends & splits RGB strokes around the curved glass rim via SVG feDisplacementMap */
 .glass-capsule {
   position: relative;
   border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(244, 242, 239, 0.44) 55%,
-    rgba(255, 255, 255, 0.56) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(6px) brightness(1.04) saturate(125%);
-  backdrop-filter: blur(6px) brightness(1.04) saturate(125%);
-  box-shadow:
-    0 3px 10px -2px rgba(20, 18, 17, 0.1),
-    0 0 0 0.5px rgba(20, 18, 17, 0.06),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96),
-    inset 0 -1px 1.5px rgba(20, 18, 17, 0.05);
-  transition:
-    transform 340ms cubic-bezier(0.22, 1.28, 0.36, 1),
-    background 220ms ease,
-    border-color 220ms ease,
-    box-shadow 260ms ease,
-    backdrop-filter 220ms ease,
-    -webkit-backdrop-filter 220ms ease;
-  will-change: transform;
-}
-
-/* Lifted clear magnifying lens state during slide / drag (matches video frame 00:03) */
-.glass-capsule--active {
-  transform: scale(1.16, 1.26);
   background:
     radial-gradient(
-      95% 95% at 30% 20%,
-      rgba(255, 255, 255, 0.28) 0%,
-      rgba(255, 255, 255, 0.04) 46%,
-      rgba(20, 18, 17, 0.04) 80%,
-      rgba(20, 18, 17, 0.1) 100%
-    ),
-    linear-gradient(
-      165deg,
+      92% 76% at 32% 18%,
       rgba(255, 255, 255, 0.24) 0%,
-      rgba(255, 255, 255, 0.02) 45%,
-      rgba(255, 255, 255, 0.26) 100%
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(255, 255, 255, 0) 78%,
+      rgba(255, 255, 255, 0.14) 100%
     );
-  border-color: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(1.5px) brightness(1.05) contrast(1.12) saturate(145%);
-  backdrop-filter: blur(1.5px) brightness(1.05) contrast(1.12) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: url(#liquid-glass-bob) saturate(112%) brightness(1.03);
+  backdrop-filter: url(#liquid-glass-bob) saturate(112%) brightness(1.03);
   box-shadow:
-    0 14px 28px -6px rgba(20, 18, 17, 0.22),
-    0 4px 10px -2px rgba(20, 18, 17, 0.12),
-    0 0 0 0.5px rgba(20, 18, 17, 0.1),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
-    inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.92),
-    inset 0 8px 14px rgba(255, 255, 255, 0.22),
-    inset 0 -8px 12px rgba(20, 18, 17, 0.09);
+    0 5px 14px -4px rgba(20, 18, 17, 0.14),
+    0 1px 3px rgba(20, 18, 17, 0.06),
+    0 0 0 0.5px rgba(20, 18, 17, 0.06),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.85),
+    inset 0 -5px 10px -6px rgba(20, 18, 17, 0.08);
+  transition:
+    transform 320ms cubic-bezier(0.22, 1.3, 0.36, 1),
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+  will-change: transform;
+  transform-origin: center;
 }
 
-/* Crisp curved white specular bevel rim (intensifies when lifted) */
+/* Lifted high-refraction droplet state during tab glide / pointer scrub */
+.glass-capsule--active {
+  background:
+    radial-gradient(
+      92% 76% at 28% 16%,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.02) 44%,
+      rgba(255, 255, 255, 0) 76%,
+      rgba(255, 255, 255, 0.18) 100%
+    );
+  border-color: rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: url(#liquid-glass-bob) saturate(122%) brightness(1.04) contrast(1.04);
+  backdrop-filter: url(#liquid-glass-bob) saturate(122%) brightness(1.04) contrast(1.04);
+  box-shadow:
+    0 16px 32px -8px rgba(20, 18, 17, 0.22),
+    0 4px 12px -2px rgba(20, 18, 17, 0.12),
+    0 0 0 0.5px rgba(20, 18, 17, 0.08),
+    inset 0 2px 3px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.92),
+    inset 0 8px 14px -6px rgba(255, 255, 255, 0.26),
+    inset 0 -8px 12px -6px rgba(20, 18, 17, 0.1);
+}
+
+/* Crisp curved white specular bevel rim (always subtle at rest, intense while lifted) */
 .glass-capsule::before {
   content: '';
   position: absolute;
@@ -245,14 +241,14 @@
   background: conic-gradient(
     from 215deg,
     rgba(255, 255, 255, 0) 0deg,
-    rgba(255, 255, 255, 0.35) 35deg,
-    rgba(255, 255, 255, 0.98) 78deg,
+    rgba(255, 255, 255, 0.4) 36deg,
+    rgba(255, 255, 255, 1) 78deg,
     rgba(255, 255, 255, 0.85) 128deg,
-    rgba(255, 255, 255, 0.1) 168deg,
+    rgba(255, 255, 255, 0.12) 168deg,
     rgba(255, 255, 255, 0) 195deg,
-    rgba(255, 255, 255, 0.28) 228deg,
-    rgba(255, 255, 255, 0.96) 268deg,
-    rgba(255, 255, 255, 0.28) 312deg,
+    rgba(255, 255, 255, 0.32) 228deg,
+    rgba(255, 255, 255, 0.98) 268deg,
+    rgba(255, 255, 255, 0.32) 312deg,
     rgba(255, 255, 255, 0) 340deg
   );
   -webkit-mask:
@@ -260,7 +256,7 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0.65;
+  opacity: 0.72;
   transition: opacity 220ms ease;
 }
 
@@ -268,25 +264,25 @@
   opacity: 1;
 }
 
-/* Subtle hairline chromatic prism along outer bevel (visible when lens inflates/glides) */
+/* Subtle top specular reflection arc + hairline prism rim */
 .glass-capsule::after {
   content: '';
   position: absolute;
   inset: 0.5px;
   border-radius: inherit;
-  padding: 2px;
+  padding: 1.6px;
   pointer-events: none;
   background: conic-gradient(
-    from 106deg,
+    from 108deg,
     transparent 0deg,
-    transparent 10deg,
-    rgba(86, 194, 255, 0.6) 24deg,
-    rgba(255, 162, 78, 0.66) 40deg,
-    rgba(255, 112, 128, 0.36) 52deg,
-    transparent 64deg,
-    transparent 288deg,
-    rgba(104, 208, 255, 0.42) 306deg,
-    rgba(255, 190, 120, 0.34) 320deg,
+    transparent 12deg,
+    rgba(72, 188, 255, 0.5) 26deg,
+    rgba(255, 152, 72, 0.5) 40deg,
+    rgba(255, 110, 140, 0.3) 50deg,
+    transparent 62deg,
+    transparent 290deg,
+    rgba(98, 206, 255, 0.38) 308deg,
+    rgba(255, 186, 118, 0.3) 322deg,
     transparent 334deg
   );
   -webkit-mask:
@@ -294,8 +290,8 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  filter: blur(0.6px);
-  opacity: 0;
+  filter: blur(0.45px);
+  opacity: 0.25;
   transition: opacity 200ms ease;
 }
 
