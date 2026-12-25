@@ -47,7 +47,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
     return (
       <svg
         viewBox="0 0 24 24"
-        className="h-[20px] w-[20px]"
+        className="h-[22px] w-[22px]"
         aria-hidden="true"
         fill={active ? 'currentColor' : 'none'}
         stroke="currentColor"
@@ -70,7 +70,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
   if (id === 'balance') {
     if (active) {
       return (
-        <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" aria-hidden="true">
           <circle cx="12" cy="12" r="9.2" fill="currentColor" />
           <path
             d="M8.7 8.4h6.6M8.7 11.1h6.6M11.6 8.4c1.6 0 2.6.9 2.6 2.1s-1 2.2-2.6 2.2H8.8l4.5 4.2"
@@ -86,7 +86,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
     return (
       <svg
         viewBox="0 0 24 24"
-        className="h-[20px] w-[20px]"
+        className="h-[22px] w-[22px]"
         aria-hidden="true"
         fill="none"
         stroke="currentColor"
@@ -104,7 +104,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
     return (
       <svg
         viewBox="0 0 24 24"
-        className="h-[20px] w-[20px]"
+        className="h-[22px] w-[22px]"
         aria-hidden="true"
         fill="none"
         stroke="currentColor"
@@ -131,7 +131,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
   if (id === 'loans') {
     return (
       <Handshake
-        className="h-[20px] w-[20px]"
+        className="h-[22px] w-[22px]"
         strokeWidth={active ? 2.4 : 1.85}
         aria-hidden="true"
       />
@@ -141,7 +141,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
   if (menuOpen) {
     return (
       <X
-        className="h-[20px] w-[20px] text-[#F97316]"
+        className="h-[22px] w-[22px] text-[#F97316]"
         strokeWidth={2.5}
         aria-hidden="true"
       />
@@ -150,7 +150,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
 
   if (active) {
     return (
-      <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" aria-hidden="true">
         <rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" />
         <rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="#F97316" />
         <rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" />
@@ -161,7 +161,7 @@ const DockIcon: React.FC<{ id: DockSlotId; active: boolean; menuOpen: boolean }>
 
   return (
     <LayoutGrid
-      className="h-[19px] w-[19px]"
+      className="h-[21px] w-[21px]"
       strokeWidth={1.85}
       aria-hidden="true"
     />
@@ -206,9 +206,11 @@ export const Header: React.FC<HeaderProps> = ({
   const suppressClickRef = useRef(false);
   const glideTimerRef = useRef<number | null>(null);
   const velTimerRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
   const prevIndexRef = useRef(activeIndex);
   const [dragPos, setDragPos] = useState<number | null>(null);
   const [dragVelocity, setDragVelocity] = useState(0);
+  const [isHolding, setIsHolding] = useState(false);
   const [isGliding, setIsGliding] = useState(false);
   const [lensSize, setLensSize] = useState({ width: 84, height: 54 });
 
@@ -245,6 +247,7 @@ export const Header: React.FC<HeaderProps> = ({
     return () => {
       if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
       if (velTimerRef.current) window.clearTimeout(velTimerRef.current);
+      if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
     };
   }, [activeIndex]);
 
@@ -268,14 +271,25 @@ export const Header: React.FC<HeaderProps> = ({
       lastT: performance.now(),
     };
     suppressClickRef.current = false;
+    if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = window.setTimeout(() => {
+      if (dragStartRef.current) {
+        setIsHolding(true);
+      }
+    }, 70);
   };
 
   const handleDockPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const drag = dragStartRef.current;
     if (!drag || drag.id !== e.pointerId) return;
-    if (!drag.moved && Math.abs(e.clientX - drag.x) > 8) {
+    if (!drag.moved && Math.abs(e.clientX - drag.x) > 6) {
       drag.moved = true;
       suppressClickRef.current = true;
+      if (holdTimerRef.current) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+      setIsHolding(true);
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
@@ -302,8 +316,13 @@ export const Header: React.FC<HeaderProps> = ({
   const handleDockPointerEnd = (e: React.PointerEvent<HTMLElement>) => {
     const drag = dragStartRef.current;
     if (!drag || drag.id !== e.pointerId) return;
+    if (holdTimerRef.current) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
     const wasMoved = drag.moved;
     dragStartRef.current = null;
+    setIsHolding(false);
     if (wasMoved) {
       const targetIndex = Math.round(computeDragPos(e.clientX));
       const target = DOCK_ITEMS[targetIndex];
@@ -324,10 +343,15 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const capsulePos = dragPos !== null ? dragPos : activeIndex;
-  const isLensLifted = dragPos !== null || isGliding;
-  const stretch = computeDropletStretch(dragVelocity, isLensLifted);
-  const lensFilterScale = isLensLifted ? Math.round(18 + Math.min(8, dragVelocity * 0.6)) : 7;
-  const lensDispersion = isLensLifted ? 2.5 : 0.8;
+  const isHeld = isHolding || dragPos !== null;
+  const isLensLifted = isHeld || isGliding;
+  const stretch = computeDropletStretch(dragVelocity, isLensLifted, isHeld);
+  const lensFilterScale = isHeld
+    ? Math.round(24 + Math.min(8, dragVelocity * 0.5))
+    : isGliding
+      ? Math.round(18 + Math.min(6, dragVelocity * 0.45))
+      : 7;
+  const lensDispersion = isHeld ? 3.2 : isGliding ? 2.2 : 0.8;
 
   const navigateFromMenu = (tab: NavTab) => {
     onSetMenuOpen(false);
@@ -408,7 +432,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* 100% transparent blurred floating pill navigation dock with optical Liquid Glass lens bob */}
       <div
         className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 flex justify-center px-3 sm:px-4"
-        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
       >
         <nav
           ref={navRef}
@@ -459,16 +483,21 @@ export const Header: React.FC<HeaderProps> = ({
                   }
                 }}
                 aria-label={isMenu ? (menuOpen ? 'Close menu' : 'Open menu') : item.label}
+                title={isMenu ? (menuOpen ? 'Close menu' : 'Menu') : item.label}
                 aria-current={!isMenu && active ? 'page' : undefined}
                 aria-expanded={isMenu ? menuOpen : undefined}
-                className={`group relative z-10 flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                className={`group relative z-10 flex h-[54px] items-center justify-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
                   active ? 'text-[#1C1917]' : 'text-[#4C4641] hover:text-[#1C1917]'
                 }`}
               >
                 <span
                   key={iconAnimKey}
-                  className={`relative flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    underLens ? 'scale-[1.14]' : 'group-hover:-translate-y-0.5 group-hover:scale-105'
+                  className={`relative flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] ${
+                    underLens
+                      ? isHeld
+                        ? 'scale-[1.28]'
+                        : 'scale-[1.16]'
+                      : 'group-hover:-translate-y-0.5 group-hover:scale-105'
                   } ${iconAnimClass}`}
                 >
                   <DockIcon id={item.id} active={active} menuOpen={menuOpen} />
@@ -479,17 +508,10 @@ export const Header: React.FC<HeaderProps> = ({
                     />
                   )}
                 </span>
-                <span
-                  className={`text-[10px] leading-none tracking-[-0.01em] transition-transform duration-200 ${
-                    active ? 'font-semibold text-[#1C1917]' : 'font-medium text-[#4C4641]'
-                  } ${underLens ? 'scale-[1.06]' : ''}`}
-                >
-                  {isMenu && menuOpen ? 'Close' : item.label}
-                </span>
               </button>
             );
           })}
-          {/* Optical refractive Liquid Glass lens floating OVER icons & labels (matches reference video) */}
+          {/* Optical refractive Liquid Glass lens floating OVER icons & labels (expands big like reference when held/dragged) */}
           <span
             aria-hidden="true"
             className={`pointer-events-none absolute inset-y-1.5 left-1.5 z-20 ${
@@ -504,7 +526,11 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <span
               className={`glass-capsule glass-capsule-lens block h-full w-full rounded-full ${
-                isLensLifted ? 'glass-capsule--active' : ''
+                isHeld
+                  ? 'glass-capsule--active glass-capsule--held'
+                  : isLensLifted
+                    ? 'glass-capsule--active'
+                    : ''
               }`}
               style={{
                 transform: `scale(${stretch.scaleX}, ${stretch.scaleY})`,

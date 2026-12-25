@@ -114,14 +114,19 @@ export const LiquidGlassLensFilter: React.FC<LiquidGlassLensFilterProps> = ({
       <defs>
         <filter
           id={id}
-          x="-20%"
-          y="-20%"
-          width="140%"
-          height="140%"
+          x="0%"
+          y="0%"
+          width="100%"
+          height="100%"
           filterUnits="objectBoundingBox"
           primitiveUnits="userSpaceOnUse"
           colorInterpolationFilters="sRGB"
         >
+          <feFlood
+            floodColor="rgb(128,128,128)"
+            floodOpacity="1"
+            result="neutralMap"
+          />
           <feImage
             href={mapUrl}
             x="0"
@@ -129,63 +134,26 @@ export const LiquidGlassLensFilter: React.FC<LiquidGlassLensFilterProps> = ({
             width={safeW}
             height={safeH}
             preserveAspectRatio="none"
+            result="rawMap"
+          />
+          <feComposite
+            in="rawMap"
+            in2="neutralMap"
+            operator="over"
             result="dispMap"
           />
 
-          {/* Red channel refraction (slightly stronger) */}
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="dispMap"
-            scale={scales.r}
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="dispR"
-          />
-          <feColorMatrix
-            in="dispR"
-            type="matrix"
-            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="chanR"
-          />
-
-          {/* Green channel refraction (baseline) */}
           <feDisplacementMap
             in="SourceGraphic"
             in2="dispMap"
             scale={scales.g}
             xChannelSelector="R"
             yChannelSelector="G"
-            result="dispG"
-          />
-          <feColorMatrix
-            in="dispG"
-            type="matrix"
-            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="chanG"
+            result="refracted"
           />
 
-          {/* Blue channel refraction (slightly gentler) */}
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="dispMap"
-            scale={scales.b}
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="dispB"
-          />
-          <feColorMatrix
-            in="dispB"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-            result="chanB"
-          />
-
-          {/* Recombine crisp RGB channels */}
-          <feBlend in="chanR" in2="chanG" mode="screen" result="rg" />
-          <feBlend in="rg" in2="chanB" mode="screen" result="rgb" />
-
-          {/* Slight clarity lift matching optical glass transmission */}
-          <feComponentTransfer in="rgb" result="final">
+          {/* Slight clarity lift matching pure optical glass transmission */}
+          <feComponentTransfer in="refracted" result="final">
             <feFuncR type="linear" slope="1.03" intercept="0.005" />
             <feFuncG type="linear" slope="1.03" intercept="0.005" />
             <feFuncB type="linear" slope="1.03" intercept="0.005" />

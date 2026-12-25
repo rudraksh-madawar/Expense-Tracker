@@ -113,19 +113,27 @@ export function computeChromaticScales(baseScale: number, dispersion = 3.2): {
 
 /**
  * Compute elastic velocity-driven squash & stretch for the gliding liquid droplet.
- * Fast horizontal travel widens the droplet horizontally and gently lifts it vertically.
+ * Holding/dragging swells the bob into a bold oversized dome rising above and below
+ * the dock bar; quick tab switches use a lighter hop.
  */
 export function computeDropletStretch(
   velocitySlotsPerSec: number,
-  isLifted: boolean
+  isLifted: boolean,
+  isHeld = false
 ): { scaleX: number; scaleY: number } {
   const speed = clamp(Math.abs(velocitySlotsPerSec), 0, 18);
-  const stretch = Math.min(0.24, speed * 0.018);
-  if (!isLifted) {
+  const stretch = Math.min(0.22, speed * 0.016);
+  if (!isLifted && !isHeld) {
     return { scaleX: 1, scaleY: 1 };
   }
+  if (isHeld) {
+    return {
+      scaleX: Number((1.3 + stretch * 0.6).toFixed(3)),
+      scaleY: Number((1.62 - stretch * 0.14).toFixed(3)),
+    };
+  }
   return {
-    scaleX: Number((1.16 + stretch).toFixed(3)),
-    scaleY: Number((1.28 - stretch * 0.25).toFixed(3)),
+    scaleX: Number((1.16 + stretch * 0.7).toFixed(3)),
+    scaleY: Number((1.3 - stretch * 0.18).toFixed(3)),
   };
 }

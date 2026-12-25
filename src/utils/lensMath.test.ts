@@ -56,10 +56,13 @@ test('computeChromaticScales creates symmetric RGB spread when active and zero a
   assert.equal(active.g, 24);
 });
 
-test('computeDropletStretch widens horizontally with velocity when lifted', () => {
+test('computeDropletStretch widens horizontally with velocity when lifted and swells larger when held', () => {
   assert.deepEqual(computeDropletStretch(10, false), { scaleX: 1, scaleY: 1 });
   const slow = computeDropletStretch(0, true);
   const fast = computeDropletStretch(12, true);
+  const held = computeDropletStretch(0, true, true);
   assert.ok(fast.scaleX > slow.scaleX);
   assert.ok(fast.scaleY <= slow.scaleY);
+  assert.ok(held.scaleY > slow.scaleY + 0.2);
+  assert.ok(held.scaleX > slow.scaleX);
 });
