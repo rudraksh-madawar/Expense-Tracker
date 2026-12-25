@@ -986,6 +986,334 @@
   transform: scale(0.992);
 }
 
+/* Sleeping kitten gentle idle animations */
+@keyframes kittenBreathe {
+  0%,
+  100% {
+    transform: scaleY(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scaleY(1.045) translate3d(0, -1px, 0);
+  }
+}
+
+@keyframes kittenTailSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes kittenHeadBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 0.9px, 0);
+  }
+}
+
+@keyframes kittenZDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-2px, 4px, 0) scale(0.75);
+  }
+  30% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(5px, -8px, 0) scale(1.08);
+  }
+}
+
+.kitten-breathe {
+  transform-origin: 54px 58px;
+  animation: kittenBreathe 3.4s ease-in-out infinite;
+}
+
+.kitten-body-awake {
+  transform-origin: 54px 58px;
+  transform: scaleY(1.02);
+  transition: transform 240ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.kitten-tail {
+  transform-origin: 81px 46px;
+  animation: kittenTailSway 4.2s ease-in-out infinite;
+}
+
+.kitten-tail-awake {
+  transform-origin: 81px 46px;
+  animation: kittenTailSway 1.6s ease-in-out infinite;
+}
+
+.kitten-head-sleep {
+  transform-origin: 36px 46px;
+  animation: kittenHeadBob 3.4s ease-in-out infinite;
+}
+
+.kitten-head-awake {
+  transform-origin: 36px 46px;
+  transform: translate3d(0, -2.5px, 0);
+  transition: transform 240ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.kitten-z1 {
+  animation: kittenZDrift 2.8s ease-in-out infinite;
+}
+
+.kitten-z2 {
+  animation: kittenZDrift 2.8s ease-in-out 0.9s infinite;
+}
+
+.kitten-z3 {
+  animation: kittenZDrift 2.8s ease-in-out 1.8s infinite;
+}
+
+@keyframes kittenJumpArc {
+  0%,
+  100% {
+    transform: translate3d(0, 6px, 0) scale(1.03, 0.96);
+  }
+  18% {
+    transform: translate3d(-2px, 8px, 0) scale(1.06, 0.9);
+  }
+  50% {
+    transform: translate3d(-8px, -13px, 0) scale(0.98, 1.05) rotate(-4deg);
+  }
+  82% {
+    transform: translate3d(-2px, 6px, 0) scale(1.04, 0.94);
+  }
+}
+
+@keyframes kittenShadowJump {
+  0%,
+  100% {
+    transform: scaleX(1.08);
+    opacity: 0.14;
+  }
+  50% {
+    transform: scaleX(0.58);
+    opacity: 0.05;
+  }
+}
+
+@keyframes kittenYarnRoll {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-8px, -1.5px, 0) rotate(-48deg);
+  }
+}
+
+@keyframes kittenBatPaw {
+  0%,
+  100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  35% {
+    transform: rotate(-10deg) translate3d(-4px, -2px, 0);
+  }
+  70% {
+    transform: rotate(4deg) translate3d(1px, 0, 0);
+  }
+}
+
+@keyframes kittenHeadPlay {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg) translate3d(-1px, 1px, 0);
+  }
+}
+
+@keyframes kittenButterfly {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg) scale(1);
+  }
+  25% {
+    transform: translate3d(4px, -7px, 0) rotate(8deg) scale(0.92, 1.08);
+  }
+  50% {
+    transform: translate3d(-3px, -11px, 0) rotate(-10deg) scale(1.06, 0.9);
+  }
+  75% {
+    transform: translate3d(3px, -4px, 0) rotate(5deg) scale(0.95, 1.06);
+  }
+}
+
+@keyframes kittenHuntCrouch {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-1.5px, 1.5px, 0);
+  }
+  50% {
+    transform: translate3d(1px, 0.5px, 0);
+  }
+  75% {
+    transform: translate3d(-2px, 1.2px, 0);
+  }
+}
+
+@keyframes kittenTailHunt {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes kittenStretchBow {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.03, 0.96) translate3d(-2px, 1.5px, 0);
+  }
+}
+
+@keyframes kittenGroomPaw {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(2.5px, -3.5px, 0) rotate(10deg);
+  }
+}
+
+@keyframes kittenReactionPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(-2px, -4px, 0) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4px, -16px, 0) scale(0.95);
+  }
+}
+
+.kitten-jump-arc {
+  transform-origin: 64px 54px;
+  animation: kittenJumpArc 1.35s cubic-bezier(0.32, 0, 0.25, 1) infinite;
+}
+
+.kitten-shadow-jump {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kittenShadowJump 1.35s cubic-bezier(0.32, 0, 0.25, 1) infinite;
+}
+
+.kitten-yarn-roll {
+  transform-origin: 24px 54.5px;
+  animation: kittenYarnRoll 1.4s ease-in-out infinite;
+}
+
+.kitten-bat-paw {
+  transform-origin: 54px 54px;
+  animation: kittenBatPaw 0.95s ease-in-out infinite;
+}
+
+.kitten-head-play {
+  transform-origin: 60px 44px;
+  animation: kittenHeadPlay 1.4s ease-in-out infinite;
+}
+
+.kitten-butterfly {
+  transform-origin: 21px 25px;
+  animation: kittenButterfly 1.8s ease-in-out infinite;
+}
+
+.kitten-hunt-crouch {
+  transform-origin: 70px 60px;
+  animation: kittenHuntCrouch 0.55s ease-in-out infinite;
+}
+
+.kitten-tail-hunt {
+  transform-origin: 100px 44px;
+  animation: kittenTailHunt 0.65s ease-in-out infinite;
+}
+
+.kitten-stretch-bow {
+  transform-origin: 64px 62px;
+  animation: kittenStretchBow 2.8s ease-in-out infinite;
+}
+
+.kitten-groom-paw {
+  transform-origin: 56px 56px;
+  animation: kittenGroomPaw 1.15s ease-in-out infinite;
+}
+
+.kitten-reaction-pop {
+  animation: kittenReactionPop 1.05s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes kittenWalkBody {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+@keyframes kittenWalkLegsA {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes kittenWalkLegsB {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+.kitten-walk-body {
+  animation: kittenWalkBody 0.42s ease-in-out infinite;
+}
+
+.kitten-walk-legs-a {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: kittenWalkLegsA 0.42s ease-in-out infinite;
+}
+
+.kitten-walk-legs-b {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: kittenWalkLegsB 0.42s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

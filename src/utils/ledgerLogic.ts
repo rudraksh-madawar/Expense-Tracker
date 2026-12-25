@@ -898,7 +898,7 @@ export function parseBackup(text: string): LedgerState {
     !rawData.balances ||
     typeof rawData.balances !== 'object'
   ) {
-    throw new Error('This file does not look like a valid Ledger backup.');
+    throw new Error('This file does not look like a valid Kharcha Pani backup.');
   }
 
   const rawBalances = rawData.balances as Record<string, unknown>;

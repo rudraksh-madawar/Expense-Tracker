@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type {
   AnalysisView,
   BudgetSettings,
@@ -205,29 +205,18 @@ const RadialGauge: React.FC<{
   segments: RadialSegment[];
   centerLabel: string;
   centerValue: number;
-  expanded: boolean;
-  onToggleExpand: () => void;
   allowCategoryDrilldown?: boolean;
-  breakdownLabel?: string;
   fallbackEntryLabel?: string;
 }> = ({
   segments,
   centerLabel,
   centerValue,
-  expanded,
-  onToggleExpand,
   allowCategoryDrilldown = false,
-  breakdownLabel = 'breakdown',
   fallbackEntryLabel = 'Expense',
 }) => {
-  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [popupOpen, setPopupOpen] = useState(false);
-
-  const toggleCategory = (key: string) => {
-    setOpenCategories((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   // Show EVERY segment (expense or category) directly on the concentric radial graph
   const cx = 350;
@@ -833,125 +822,61 @@ const RadialGauge: React.FC<{
           document.body
         )}
 
-      {/* Expandable full breakdown list (keeps every entry/category accessible) */}
-      <button
-        type="button"
-        onClick={onToggleExpand}
-        aria-expanded={expanded}
-        aria-label={expanded ? `Hide ${breakdownLabel}` : `Show ${breakdownLabel}`}
-        className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
-      >
-        <span>
-          {expanded ? 'Hide full breakdown' : 'Show full breakdown'} ({segments.length})
-        </span>
-        <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
-          aria-hidden="true"
-        />
-      </button>
-
-      {expanded && (
-        <ul className="mt-4 w-full divide-y divide-[#1C1917]/[0.07] border-t border-[#1C1917]/[0.07]">
-          {segments.map((seg, idx) => {
-            const segKey = seg.key ?? seg.name;
-            const dotColor = getInfographicPalette(idx, seg.color).arc;
-            const canDrill = allowCategoryDrilldown && !!seg.items && seg.items.length > 0;
-            const isOpen = !!openCategories[segKey];
-
-            if (canDrill) {
-              return (
-                <li key={segKey} className="py-2">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => toggleCategory(segKey)}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-left text-sm transition-colors hover:bg-[#1C1917]/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: dotColor }}
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate text-[#1C1917]">{seg.name}</span>
-                        {seg.items && seg.items.length > 1 && (
-                          <span className="block text-[11px] text-[#78716C]">
-                            {seg.items.length} entries
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums text-[#57534E]">
-                      <span>
-                        ₹{fmt(seg.amt)} · {formatPct(seg.pct)}
-                      </span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 text-[#78716C] transition-transform duration-150 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </button>
-
-                  {isOpen && seg.items && (
-                    <ul className="mt-1.5 ml-2 space-y-1.5 border-l border-[#1C1917]/[0.1] pl-3.5">
-                      {seg.items.map((item) => {
-                        const itemPct = centerValue > 0 ? (item.total / centerValue) * 100 : 0;
-                        const label =
-                          item.desc?.trim() || item.category?.trim() || fallbackEntryLabel;
-                        return (
-                          <li
-                            key={item.id}
-                            className="flex items-start justify-between gap-3 py-1 text-xs"
-                          >
-                            <span className="min-w-0">
-                              <span className="block truncate text-[#44403C]">{label}</span>
-                              <span className="block text-[11px] text-[#78716C]">
-                                {formatSubEntryMeta(item)}
-                              </span>
-                            </span>
-                            <span className="shrink-0 font-mono tabular-nums text-[#57534E]">
-                              ₹{fmt(item.total)} · {formatPct(itemPct)}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            }
-
-            return (
-              <li
-                key={segKey}
-                className="flex items-center justify-between gap-3 py-2.5 text-sm"
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
+      {/* Inline sub-entries only for the currently selected category in By category mode */}
+      {allowCategoryDrilldown &&
+        selectedIdx !== null &&
+        segments[selectedIdx]?.items &&
+        segments[selectedIdx].items!.length > 1 && (() => {
+          const selectedSeg = segments[selectedIdx];
+          const pal = getInfographicPalette(selectedIdx, selectedSeg.color);
+          return (
+            <div className="mt-4 w-full rounded-2xl border border-[#1C1917]/[0.07] bg-white/75 px-4 py-3 backdrop-blur-sm">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1C1917]/[0.06]">
+                <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-[#1C1917]">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: dotColor }}
+                    style={{ backgroundColor: pal.arc }}
                     aria-hidden="true"
                   />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[#1C1917]">{seg.name}</span>
-                    {seg.subtitle && (
-                      <span className="block truncate text-[11px] text-[#78716C]">
-                        {seg.subtitle}
-                      </span>
-                    )}
+                  <span className="truncate">{selectedSeg.name} entries</span>
+                  <span className="text-[11px] font-normal text-[#78716C]">
+                    ({selectedSeg.items!.length})
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-xs tabular-nums text-[#57534E]">
-                  ₹{fmt(seg.amt)} · {formatPct(seg.pct)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedIdx(null)}
+                  className="text-[11px] font-medium text-[#57534E] hover:text-[#1C1917]"
+                >
+                  Close
+                </button>
+              </div>
+              <ul className="divide-y divide-[#1C1917]/[0.06]">
+                {selectedSeg.items!.map((item) => {
+                  const itemPct = centerValue > 0 ? (item.total / centerValue) * 100 : 0;
+                  const label =
+                    item.desc?.trim() || item.category?.trim() || fallbackEntryLabel;
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex items-start justify-between gap-3 py-2 last:pb-0 text-xs"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-[#1C1917]">{label}</span>
+                        <span className="block text-[11px] text-[#78716C]">
+                          {formatSubEntryMeta(item)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono tabular-nums text-[#57534E]">
+                        ₹{fmt(item.total)} · {formatPct(itemPct)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })()}
     </div>
   );
 };
@@ -969,7 +894,6 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   const [view, setView] = useState<AnalysisView>('spent');
   const [breakdownMode, setBreakdownMode] = useState<BreakdownMode>('each');
   const [loanMode, setLoanMode] = useState<LoanChartMode>('net');
-  const [expanded, setExpanded] = useState(true);
 
   const outEntries = useMemo(
     () =>
@@ -1246,12 +1170,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                 segments={spentSegments}
                 centerLabel="Spent"
                 centerValue={totalOut}
-                expanded={expanded}
-                onToggleExpand={() => setExpanded((v) => !v)}
                 allowCategoryDrilldown={breakdownMode === 'category'}
-                breakdownLabel={
-                  breakdownMode === 'each' ? 'expense breakdown' : 'category breakdown'
-                }
                 fallbackEntryLabel="Expense"
               />
             ) : (
@@ -1266,12 +1185,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                 segments={incomeSegments}
                 centerLabel="Received"
                 centerValue={totalIn}
-                expanded={expanded}
-                onToggleExpand={() => setExpanded((v) => !v)}
                 allowCategoryDrilldown={breakdownMode === 'category'}
-                breakdownLabel={
-                  breakdownMode === 'each' ? 'income breakdown' : 'category breakdown'
-                }
                 fallbackEntryLabel="Income"
               />
             ) : (
@@ -1286,9 +1200,6 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                 segments={loanChart.segments}
                 centerLabel={loanChart.centerLabel}
                 centerValue={loanChart.centerValue}
-                expanded={expanded}
-                onToggleExpand={() => setExpanded((v) => !v)}
-                breakdownLabel="loan breakdown"
               />
             ) : (
               <p className="py-10 text-center text-sm text-[#78716C]">

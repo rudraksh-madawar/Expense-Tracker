@@ -260,7 +260,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
                 </h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#57534E]">
                   {isInstallable
-                    ? 'Add Ledger to your home screen for full-screen offline use and quick shortcuts.'
+                    ? 'Add Kharcha Pani to your home screen for full-screen offline use and quick shortcuts.'
                     : isIOS
                       ? 'Tap Share in Safari, then choose Add to Home Screen.'
                       : 'In Chrome on Android, tap the menu (⋮) and choose Install app or Add to Home screen.'}

@@ -252,9 +252,13 @@ export default function App() {
               <EntryForm
                 categories={state.categories}
                 history={state.history}
+                loans={state.loans}
+                budgets={state.budgets}
                 editingEntry={editingEntry}
                 onCommit={handleCommitEntry}
                 onCancelEdit={() => setEditingEntry(null)}
+                onOpenLoans={() => navigateTab('loans')}
+                onOpenAnalysis={() => navigateTab('analysis')}
                 focusSignal={focusSignal}
                 presetType={presetType}
                 presetSignal={presetSignal}
@@ -359,7 +363,7 @@ export default function App() {
                 Data &amp; backup
               </h1>
               <p className="mt-1 text-sm text-[#57534E]">
-                Export or restore backups, manage categories, and keep Ledger installed.
+                Export or restore backups, manage categories, and keep Kharcha Pani installed.
               </p>
             </div>
             <ScrollReveal>

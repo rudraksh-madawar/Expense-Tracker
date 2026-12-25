@@ -680,7 +680,7 @@ export function computeSpendingInsights(
       title: 'Add a monthly spending limit',
       detail: isCurrentMonth
         ? `At ₹${fmt(dailyAvg)}/day, this month projects to ₹${fmt(projectedMonthTotal)}. A ₹${fmt(suggestedOverall)} limit gives you a clear daily pace.`
-        : `Set a monthly limit so Ledger can track your daily safe-to-spend pace automatically.`,
+        : `Set a monthly limit so Kharcha Pani can track your daily safe-to-spend pace automatically.`,
       actionLabel: `Set ₹${fmt(suggestedOverall)} limit`,
       suggestedTarget: 'monthly',
       suggestedAmount: suggestedOverall,

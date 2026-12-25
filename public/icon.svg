@@ -1,7 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="116" fill="#0B0F17"/>
-  <rect x="28" y="28" width="456" height="456" rx="92" fill="#111622" stroke="#1E2638" stroke-width="4"/>
-  <path d="M138 150C138 136.745 148.745 126 162 126H276C289.255 126 300 136.745 300 150V164C300 177.255 289.255 188 276 188H202V326H350C363.255 326 374 336.745 374 350V364C374 377.255 363.255 388 350 388H162C148.745 388 138 377.255 138 364V150Z" fill="#EEF2F8"/>
-  <circle cx="342" cy="186" r="46" fill="#34D399"/>
-  <path d="M326 186H358M342 170V202" stroke="#0B0F17" stroke-width="12" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#FEFDF9"/>
+  <image href="/pwa-512x512.png" x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid slice"/>
 </svg>

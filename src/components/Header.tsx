@@ -365,7 +365,7 @@ export const Header: React.FC<HeaderProps> = ({
         className="glass-header sticky top-0 z-20"
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >
-        <div className="mx-auto grid h-14 max-w-6xl grid-cols-3 items-center px-3 sm:px-6 md:h-16 lg:px-8">
+        <div className="mx-auto grid h-14 max-w-6xl grid-cols-[auto_1fr_auto] items-center px-3 sm:px-6 md:h-16 lg:px-8">
           {/* Left: Quick Record (+) */}
           <div className="flex items-center justify-start">
             <button
@@ -384,9 +384,9 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab('overview')}
-              className="rounded-lg px-2 py-1 font-display text-[22px] font-semibold tracking-tight text-[#1C1917] whitespace-nowrap transition-opacity hover:opacity-80 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"
+              className="rounded-xl px-2 py-1 font-display text-[20px] sm:text-[22px] font-semibold tracking-tight text-[#1C1917] whitespace-nowrap transition-opacity hover:opacity-80 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"
             >
-              Ledger
+              Kharcha Pani
             </button>
           </div>
 

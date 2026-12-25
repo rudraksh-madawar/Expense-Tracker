@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Plus, Repeat, Trash2, X } from 'lucide-react';
 import type {
+  BudgetSettings,
   BucketKey,
   CustomCategories,
   EntryType,
   HistoryEntry,
+  LoanRecord,
   LoanSubtype,
   ModeKey,
 } from '../types/ledger';
+import { SleepingKittenBuddy } from './SleepingKittenBuddy';
 import {
   BUCKETS,
   BUCKET_KEYS,
@@ -37,9 +40,13 @@ interface DraftModeRow {
 interface EntryFormProps {
   categories: CustomCategories;
   history: HistoryEntry[];
+  loans: LoanRecord[];
+  budgets?: BudgetSettings;
   editingEntry: HistoryEntry | null;
   onCommit: (entry: HistoryEntry, editingId: string | null) => void;
   onCancelEdit: () => void;
+  onOpenLoans?: () => void;
+  onOpenAnalysis?: () => void;
   focusSignal: number;
   presetType?: EntryType | null;
   presetSignal?: number;
@@ -88,13 +95,18 @@ function createEmptyRow(defaultMode: ModeKey = 'sbi_upi'): DraftModeRow {
 export const EntryForm: React.FC<EntryFormProps> = ({
   categories,
   history,
+  loans,
+  budgets,
   editingEntry,
   onCommit,
   onCancelEdit,
+  onOpenLoans,
+  onOpenAnalysis,
   focusSignal,
   presetType = null,
   presetSignal = 0,
 }) => {
+  const [kittenNotesOpen, setKittenNotesOpen] = useState(false);
   const [type, setType] = useState<EntryType>('out');
   const [desc, setDesc] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -482,17 +494,27 @@ export const EntryForm: React.FC<EntryFormProps> = ({
           : 'Add expense';
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      aria-label="Transaction entry"
-      className="surface-card rounded-2xl p-5 sm:p-7"
-    >
+    <div className="relative">
+      <SleepingKittenBuddy
+        loans={loans}
+        history={history}
+        budgets={budgets}
+        notesOpen={kittenNotesOpen}
+        onNotesOpenChange={setKittenNotesOpen}
+        onOpenLoans={onOpenLoans}
+        onOpenAnalysis={onOpenAnalysis}
+      />
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        aria-label="Transaction entry"
+        className="surface-card rounded-2xl p-5 sm:p-7"
+      >
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[#1C1917]">
           {editingEntry ? 'Edit entry' : 'Record transaction'}
         </h2>
-        {editingEntry && (
+        {editingEntry ? (
           <button
             type="button"
             onClick={handleCancelEditClick}
@@ -500,6 +522,14 @@ export const EntryForm: React.FC<EntryFormProps> = ({
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Cancel
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setKittenNotesOpen(true)}
+            className="min-h-[32px] text-xs font-medium text-[#57534E] underline decoration-[#1C1917]/20 underline-offset-4 transition-colors hover:text-[#1C1917] hover:decoration-[#1C1917]/50 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            Reminders
           </button>
         )}
       </div>
@@ -1102,6 +1132,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
           {submitLabel}
         </button>
       </div>
-    </form>
+      </form>
+    </div>
   );
 };
